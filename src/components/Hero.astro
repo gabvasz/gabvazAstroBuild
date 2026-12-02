@@ -1,4 +1,6 @@
 ---
+import { getLangFromUrl, useTranslations } from "../i18n/ui";
+
 interface Link {
   label: string;
   href: string;
@@ -9,13 +11,27 @@ interface Props {
   title: string;
   subtitle?: string;
   links?: Link[];
+  navLabel?: string;
+  class?: string;
 }
 
-const { greeting, title, subtitle, links = [] } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const {
+  greeting,
+  title,
+  subtitle,
+  links = [],
+  navLabel = t("hero.navLabel"),
+  class: className = "min-h-svh py-28",
+} = Astro.props;
 ---
 
 <section
-  class="relative flex min-h-svh items-center justify-center px-6 py-28 text-center text-ink"
+  class:list={[
+    "relative flex items-center justify-center px-6 text-center text-ink",
+    className,
+  ]}
 >
   <div class="flex max-w-[90vw] flex-col items-center">
     {
@@ -41,7 +57,7 @@ const { greeting, title, subtitle, links = [] } = Astro.props;
     {
       links.length > 0 && (
         <nav
-          aria-label="Page sections"
+          aria-label={navLabel}
           class="hero-in mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3"
           style="--d:380ms"
         >

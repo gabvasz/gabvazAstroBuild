@@ -1,0 +1,39 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/Container.astro";
+import ItemCard from "../components/ItemCard.astro";
+import Notice from "../components/Notice.astro";
+import Tag from "../components/Tag.astro";
+import { getLangFromUrl, useTranslations } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<Layout title={t("projects.title")} description={t("projects.lead")}>
+  <main>
+    <Container class="space-y-8 pt-28 pb-16">
+      <div class="space-y-3">
+        <h1>{t("projects.heading")}</h1>
+        <p class="max-w-[60ch] text-muted">{t("projects.lead")}</p>
+      </div>
+
+      <div class="grid gap-3.5 md:grid-cols-2">
+        <ItemCard title={t("projects.card1.title")} number="01">
+          {t("projects.card1.body")}
+          <Fragment slot="tags">
+            <Tag>{t("projects.card1.tag")}</Tag>
+          </Fragment>
+        </ItemCard>
+        <ItemCard title={t("projects.card2.title")} number="02">
+          {t("projects.card2.body")}
+          <Fragment slot="tags">
+            <Tag>{t("projects.card2.tag")}</Tag>
+          </Fragment>
+        </ItemCard>
+      </div>
+
+      <Notice>{t("projects.notice")}</Notice>
+    </Container>
+  </main>
+</Layout>

@@ -3,14 +3,17 @@ import "@fontsource-variable/quicksand";
 import "../styles/global.css";
 import "../styles/theme.css";
 import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
 import ThemedLiquidGrid from "../components/ThemedLiquidGrid.tsx";
-import { getLangFromUrl } from "../i18n/ui";
+import { getLangFromUrl, useTranslations } from "../i18n/ui";
 
 interface Props {
   title: string;
+  description?: string;
 }
-const { title } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const { title, description = t("site.description") } = Astro.props;
 ---
 
 <!doctype html>
@@ -18,9 +21,11 @@ const lang = getLangFromUrl(Astro.url);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+    <meta name="description" content={description} />
 
     <!-- Runs before first paint so the saved theme never flashes. -->
     <script is:inline>
@@ -35,12 +40,13 @@ const lang = getLangFromUrl(Astro.url);
       })();
     </script>
   </head>
-  <body>
+  <body class="flex min-h-svh flex-col">
     <div class="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
       <ThemedLiquidGrid client:idle />
     </div>
 
     <Header />
     <slot />
+    <Footer />
   </body>
 </html>

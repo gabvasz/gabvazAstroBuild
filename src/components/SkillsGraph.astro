@@ -1,13 +1,27 @@
 ---
-import { skills, allSkills } from '../data/skills';
+import { getAllSkills, getSkills } from '../data/skills';
+import { getLangFromUrl, getLocalizedPath, useTranslations } from '../i18n/ui';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const skills = getSkills(lang);
+const allSkills = getAllSkills(lang);
+const skillBase = getLocalizedPath('/skills', lang);
 ---
 <section class="skills" id="skills">
-  <h2>explore my skills</h2>
-  <div id="skills-graph" data-tree={JSON.stringify(skills)}></div>
+  <h2>{t('skills.heading')}</h2>
+  <div
+    id="skills-graph"
+    data-tree={JSON.stringify(skills)}
+    data-skill-base={skillBase}
+    data-read-more={t('skills.readMore')}
+    data-close={t('skills.close')}
+    data-tree-label={t('skills.treeLabel')}
+  ></div>
 
   <ul class="skills-list">
     {allSkills.map((s) => (
-      <li><a href={`/skills/${s.id}`}>{s.title}</a>: {s.text}</li>
+      <li><a href={`${skillBase}/${s.id}`}>{s.title}</a>: {s.text}</li>
     ))}
   </ul>
 </section>
@@ -19,6 +33,10 @@ import { skills, allSkills } from '../data/skills';
 
   const el = document.getElementById('skills-graph')!;
   const data = JSON.parse(el.dataset.tree!);
+  const skillBase = el.dataset.skillBase || '/skills';
+  const readMoreLabel = el.dataset.readMore || 'Read more →';
+  const closeLabel = el.dataset.close || 'Close';
+  const treeLabel = el.dataset.treeLabel || 'Skills tree';
 
   /* ---------- Settings ---------- */
   let w = el.clientWidth || 900;
@@ -53,7 +71,7 @@ import { skills, allSkills } from '../data/skills';
   const svg: any = select(el).append('svg')
     .attr('viewBox', `0 0 ${w} ${H}`)
     .attr('role', 'tree')
-    .attr('aria-label', 'Skills tree');
+    .attr('aria-label', treeLabel);
   const gLinks: any = svg.append('g').attr('class', 'links');
   const gNodes: any = svg.append('g').attr('class', 'nodes');
 
@@ -238,11 +256,11 @@ import { skills, allSkills } from '../data/skills';
       .append('xhtml:div').attr('class', 'card');
 
     card.append('xhtml:button').attr('class', 'close').attr('type', 'button')
-      .attr('aria-label', 'Close').attr('tabindex', -1).text('×')
+      .attr('aria-label', closeLabel).attr('tabindex', -1).text('×')
       .on('click', (e: Event, d: any) => { e.stopPropagation(); toggleCard(d); });
     card.append('xhtml:p').text((d: any) => d.data.text);
     card.append('xhtml:a').attr('class', 'more').attr('tabindex', -1)
-      .attr('href', (d: any) => `/skills/${d.data.id}`).text('Read more →');
+      .attr('href', (d: any) => `${skillBase}/${d.data.id}`).text(readMoreLabel);
 
     sel.on('keydown', (e: KeyboardEvent, d: any) => {
       if ((e.target as Element).closest('a, button')) return;

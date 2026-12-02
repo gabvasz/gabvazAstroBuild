@@ -9,12 +9,17 @@ const palettes: Record<Theme, { lineColor: string; glowColor: string }> = {
   dark: { lineColor: "#F7F6F233", glowColor: "#ff6c18" },
 };
 
+function readDocumentTheme(): Theme {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 export default function ThemedLiquidGrid() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>(readDocumentTheme);
 
   useEffect(() => {
     const root = document.documentElement;
-    const read = () => setTheme(root.dataset.theme === "dark" ? "dark" : "light");
+    const read = () => setTheme(readDocumentTheme());
     read();
     const observer = new MutationObserver(read);
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });

@@ -1,8 +1,6 @@
 /* eslint-disable */
 // Liquid Grid — Originkit
 
-"use client";
-
 import { useEffect, useRef } from "react";
 
 function parseColor(color: any): [number, number, number] {
@@ -102,6 +100,8 @@ export default function LiquidGrid(props: LiquidGridProps) {
             live: false,
         };
 
+        let rect = canvas.getBoundingClientRect();
+
         function resize() {
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const W = Math.max(1, canvas.clientWidth);
@@ -113,6 +113,7 @@ export default function LiquidGrid(props: LiquidGridProps) {
                 canvas.height = ph;
             }
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            rect = canvas.getBoundingClientRect();
             if (rip.W === W && rip.H === H) return;
             rip.W = W;
             rip.H = H;
@@ -123,11 +124,14 @@ export default function LiquidGrid(props: LiquidGridProps) {
             rip.gH = rip.rH + PAD * 2;
             rip.cur = new Float32Array(rip.gW * rip.gH);
             rip.prev = new Float32Array(rip.gW * rip.gH);
-            rip.live = true;
+            rip.live = false;
         }
         resize();
 
-        const ro = new ResizeObserver(() => resize());
+        const ro = new ResizeObserver(() => {
+            resize();
+            drawFrame(settingsFor(propsRef.current));
+        });
         ro.observe(canvas);
 
         function addDrop(
@@ -402,7 +406,7 @@ export default function LiquidGrid(props: LiquidGridProps) {
         };
         repaintRef.current = paint;
 
-        let rect = canvas.getBoundingClientRect();
+        const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
         function toLocal(clientX: number, clientY: number) {
             if (
                 clientX < rect.left ||
@@ -414,21 +418,53 @@ export default function LiquidGrid(props: LiquidGridProps) {
             return { x: clientX - rect.left, y: clientY - rect.top };
         }
 
+        let raf = 0;
         let queued: { x: number; y: number } | null = null;
+        function wake() {
+            if (!raf && !motionQuery.matches) {
+                raf = requestAnimationFrame(loop);
+            }
+        }
         function onMove(e: MouseEvent) {
-            queued = toLocal(e.clientX, e.clientY);
+            if (motionQuery.matches) return;
+            rect = canvas.getBoundingClientRect();
+            const local = toLocal(e.clientX, e.clientY);
+            if (local) {
+                queued = local;
+                wake();
+            }
         }
         function onClick(e: MouseEvent) {
+            if (motionQuery.matches) return;
             const S = settingsFor(propsRef.current);
             if (!S.click) return;
+            rect = canvas.getBoundingClientRect();
             const local = toLocal(e.clientX, e.clientY);
-            if (local) addDrop(local.x, local.y, S.radius * 1.6, 2.5, S.collide);
+            if (local) {
+                addDrop(local.x, local.y, S.radius * 1.6, 2.5, S.collide);
+                wake();
+            }
         }
+        function onMotionChange() {
+            if (!motionQuery.matches) return;
+            if (raf) {
+                cancelAnimationFrame(raf);
+                raf = 0;
+            }
+            queued = null;
+            rip.cur.fill(0);
+            rip.prev.fill(0);
+            rip.live = false;
+            drawFrame(settingsFor(propsRef.current));
+        }
+
         window.addEventListener("mousemove", onMove, { passive: true });
         window.addEventListener("click", onClick);
+        motionQuery.addEventListener("change", onMotionChange);
 
-        let raf = 0;
         function loop() {
+            raf = 0;
+            if (motionQuery.matches) return;
             rect = canvas.getBoundingClientRect();
             const S = settingsFor(propsRef.current);
             const { W, H } = rip;
@@ -448,17 +484,19 @@ export default function LiquidGrid(props: LiquidGridProps) {
                     drawFrame(S);
                 }
             }
-            raf = requestAnimationFrame(loop);
+            if (rip.live || queued) {
+                raf = requestAnimationFrame(loop);
+            }
         }
         drawFrame(settingsFor(propsRef.current));
-        raf = requestAnimationFrame(loop);
 
         return () => {
-            cancelAnimationFrame(raf);
+            if (raf) cancelAnimationFrame(raf);
             repaintRef.current = null;
             ro.disconnect();
             window.removeEventListener("mousemove", onMove);
             window.removeEventListener("click", onClick);
+            motionQuery.removeEventListener("change", onMotionChange);
         };
     }, []);
 
@@ -479,5 +517,3 @@ export default function LiquidGrid(props: LiquidGridProps) {
         />
     );
 }
-
-LiquidGrid.defaultProps = { ...DEFAULTS };

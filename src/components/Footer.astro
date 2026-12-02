@@ -1,0 +1,39 @@
+---
+import Container from "./Container.astro";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const year = new Date().getFullYear();
+
+const links = [
+  { label: t("nav.home"), href: getLocalizedPath("/", lang) },
+  { label: t("nav.about"), href: getLocalizedPath("/about", lang) },
+  { label: t("nav.projects"), href: getLocalizedPath("/projects", lang) },
+  { label: t("nav.contact"), href: getLocalizedPath("/contact", lang) },
+];
+---
+
+<footer class="mt-auto border-t border-border/80 py-8 text-sm text-muted">
+  <Container class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+    <div class="flex items-center gap-3">
+      <a href={getLocalizedPath("/", lang)} aria-label={t("nav.home")} class="inline-flex items-center">
+        <img src="/logo.png" width="24" height="19" alt="" aria-hidden="true" class="h-4 w-auto" />
+      </a>
+      <span>© {year} Gab Vaz · {t("footer.note")}</span>
+    </div>
+
+    <nav aria-label={t("footer.label")} class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {
+        links.map((l) => (
+          <a
+            href={l.href}
+            class="transition-colors hover:text-ink"
+          >
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+  </Container>
+</footer>

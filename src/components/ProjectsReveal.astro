@@ -1,0 +1,635 @@
+---
+import { getProjects } from "../data/projects";
+import { getLangFromUrl, useTranslations } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const projects = getProjects(lang);
+---
+
+<section class="projects-scene" data-projects-scene>
+  <div id="work" class="projects-anchor" aria-hidden="true"></div>
+
+  <div class="projects-stage" data-projects-stage>
+    <div class="hero-layer" data-hero-layer>
+      <slot name="hero" />
+    </div>
+
+    <div class="projects-grid-wrap" data-grid-layer>
+      <div class="projects-container">
+        <div class="projects-header" data-projects-header>
+          <h2>{t("work.heading")}</h2>
+          <button
+            type="button"
+            class="media-toggle"
+            data-media-toggle
+            data-label-pause={t("work.pauseMedia")}
+            data-label-play={t("work.playMedia")}
+          >
+            {t("work.pauseMedia")}
+          </button>
+        </div>
+
+        <div class="projects-grid">
+          {
+            projects.map((project, i) => (
+              <article class="project-cell" data-cell-index={i}>
+                <div class="thumb-slot" data-thumb-slot={i}>
+                  {project.media.type === "video" ? (
+                    <video
+                      class="static-media"
+                      src={project.media.src}
+                      poster={project.media.poster}
+                      muted
+                      loop
+                      playsinline
+                      autoplay
+                      preload="metadata"
+                      aria-hidden="true"
+                      data-preview-media
+                    />
+                  ) : (
+                    <img
+                      class="static-media"
+                      src={project.media.src}
+                      data-animated-src={project.media.src}
+                      data-poster-src={project.media.poster}
+                      width="180"
+                      height="200"
+                      alt=""
+                      aria-hidden="true"
+                      loading="eager"
+                      decoding="async"
+                      data-preview-media
+                    />
+                  )}
+                </div>
+
+                <div class="project-text" data-project-text={i}>
+                  <h3 class="project-title">{project.title}</h3>
+                  <p class="project-desc">{project.description}</p>
+                  <a href={project.href} class="project-link">
+                    <span>{t("work.viewCase")}</span>
+                    <span class="project-link-arrow" aria-hidden="true">›</span>
+                  </a>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="tiles-layer" aria-hidden="true" data-tiles-layer>
+      {
+        projects.map((project, i) => (
+          <div class="media-tile" data-media-tile={i}>
+            {project.media.type === "video" ? (
+              <video
+                src={project.media.src}
+                poster={project.media.poster}
+                muted
+                loop
+                playsinline
+                autoplay
+                preload="metadata"
+                data-preview-media
+              />
+            ) : (
+              <img
+                src={project.media.src}
+                data-animated-src={project.media.src}
+                data-poster-src={project.media.poster}
+                width="220"
+                height="330"
+                alt=""
+                loading="eager"
+                decoding="async"
+                data-preview-media
+              />
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const scene = document.querySelector<HTMLElement>("[data-projects-scene]");
+  if (scene) {
+    const stage = scene.querySelector<HTMLElement>("[data-projects-stage]")!;
+    const heroLayer = scene.querySelector<HTMLElement>("[data-hero-layer]")!;
+    const headerEl = scene.querySelector<HTMLElement>("[data-projects-header]")!;
+    const slots = Array.from(scene.querySelectorAll<HTMLElement>("[data-thumb-slot]"));
+    const texts = Array.from(scene.querySelectorAll<HTMLElement>("[data-project-text]"));
+    const tiles = Array.from(scene.querySelectorAll<HTMLElement>("[data-media-tile]"));
+    const toggleBtn = scene.querySelector<HTMLButtonElement>("[data-media-toggle]");
+    const mediaEls = Array.from(
+      scene.querySelectorAll<HTMLImageElement | HTMLVideoElement>("[data-preview-media]")
+    );
+
+    const desktopQuery = window.matchMedia("(min-width: 1024px) and (min-height: 640px)");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    /* ---------- Preview media pause / play (WCAG 2.2.2) ---------- */
+    let userPaused = reducedMotionQuery.matches;
+    let sceneVisible = true;
+
+    function syncMediaPlayback() {
+      const shouldPause = userPaused || !sceneVisible || reducedMotionQuery.matches;
+      mediaEls.forEach((el) => {
+        if (el instanceof HTMLVideoElement) {
+          if (shouldPause) el.pause();
+          else el.play().catch(() => {});
+        } else if (el instanceof HTMLImageElement) {
+          const target = shouldPause ? el.dataset.posterSrc : el.dataset.animatedSrc;
+          if (target && el.getAttribute("src") !== target) {
+            el.setAttribute("src", target);
+          }
+        }
+      });
+
+      if (toggleBtn) {
+        const paused = userPaused || reducedMotionQuery.matches;
+        toggleBtn.textContent = paused
+          ? toggleBtn.dataset.labelPlay || "Play previews"
+          : toggleBtn.dataset.labelPause || "Pause previews";
+      }
+    }
+
+    toggleBtn?.addEventListener("click", () => {
+      userPaused = !userPaused;
+      syncMediaPlayback();
+    });
+
+    /* ---------- Scroll-driven deck -> 3x2 grid engine ---------- */
+    const DECK_W = 220;
+    const DECK_H = 330;
+    const OVERLAP = 6;
+    const STEP = DECK_W - OVERLAP;
+    const ROW_W = DECK_W + (tiles.length - 1) * STEP;
+    // Tops at ~726, 707, 736, 746, 726, 736px on a 900px viewport
+    const BOTTOM_SHOW = [174, 193, 164, 154, 174, 164];
+    const Z_ORDER = [2, 5, 3, 6, 4, 1];
+    // Center-out stagger delays; each tile runs over SPAN of scroll range
+    const DELAYS = [0.1, 0.04, 0.0, 0.02, 0.06, 0.12];
+    const SPAN = 0.78;
+
+    tiles.forEach((tile, i) => {
+      tile.style.zIndex = String(Z_ORDER[i] ?? i + 1);
+    });
+
+    interface Rect {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      scale: number;
+    }
+
+    let enhanced = false;
+    let fromRects: Rect[] = [];
+    let toRects: Rect[] = [];
+    let raf = 0;
+
+    const clamp = (v: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, v));
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    function clearInlineStyles() {
+      heroLayer.style.opacity = "";
+      heroLayer.style.transform = "";
+      heroLayer.style.pointerEvents = "";
+      headerEl.style.opacity = "";
+      headerEl.style.transform = "";
+      headerEl.style.pointerEvents = "";
+      texts.forEach((el) => {
+        el.style.opacity = "";
+        el.style.transform = "";
+        el.style.pointerEvents = "";
+      });
+      tiles.forEach((el) => {
+        el.style.transform = "";
+        el.style.clipPath = "";
+      });
+    }
+
+    function measure() {
+      if (!enhanced) return;
+      const stageRect = stage.getBoundingClientRect();
+      const sw = stageRect.width;
+      const sh = stageRect.height;
+
+      const fromScale = sw > ROW_W ? (sw + (tiles.length - 1) * OVERLAP) / (tiles.length * DECK_W) : 1;
+      const scaledRowW = DECK_W * fromScale + (tiles.length - 1) * (DECK_W * fromScale - OVERLAP);
+      const startX = (sw - scaledRowW) / 2;
+      const vScale = Math.min(1, sh / 860);
+
+      fromRects = tiles.map((_, i) => ({
+        x: startX + i * (DECK_W * fromScale - OVERLAP),
+        y: sh - (BOTTOM_SHOW[i] ?? 170) * vScale,
+        w: DECK_W * fromScale,
+        h: DECK_H * fromScale,
+        scale: fromScale,
+      }));
+
+      toRects = slots.map((slot) => {
+        const r = slot.getBoundingClientRect();
+        return {
+          x: r.left - stageRect.left,
+          y: r.top - stageRect.top,
+          w: r.width,
+          h: r.height,
+          scale: r.width / DECK_W,
+        };
+      });
+    }
+
+    function render() {
+      raf = 0;
+      if (!enhanced || !fromRects.length || !toRects.length) return;
+
+      const sceneRect = scene.getBoundingClientRect();
+      const scrollable = Math.max(1, sceneRect.height - window.innerHeight);
+      const p = clamp(-sceneRect.top / scrollable, 0, 1);
+
+      // Hero fades out and lifts slightly during early scroll
+      const heroProgress = clamp(p / 0.35, 0, 1);
+      const heroOpacity = 1 - heroProgress;
+      heroLayer.style.opacity = heroOpacity.toFixed(3);
+      heroLayer.style.transform = `translate3d(0, ${(-40 * heroProgress).toFixed(2)}px, 0)`;
+      heroLayer.style.pointerEvents = heroOpacity > 0.15 ? "auto" : "none";
+
+      // Section heading + pause button fade in as the grid takes shape
+      const headerOpacity = clamp((p - 0.48) / 0.28, 0, 1);
+      headerEl.style.opacity = headerOpacity.toFixed(3);
+      headerEl.style.transform =
+        headerOpacity >= 1 ? "" : `translate3d(0, ${((1 - headerOpacity) * 10).toFixed(2)}px, 0)`;
+      headerEl.style.pointerEvents = headerOpacity > 0.2 ? "auto" : "none";
+
+      tiles.forEach((tile, i) => {
+        const from = fromRects[i];
+        const to = toRects[i];
+        const raw = clamp((p - (DELAYS[i] ?? 0)) / SPAN, 0, 1);
+        const t = easeInOutCubic(raw);
+
+        const x = lerp(from.x, to.x, t);
+        const y = lerp(from.y, to.y, t);
+        const s = lerp(from.scale, to.scale, t);
+
+        const targetUnscaledH = to.h / to.scale;
+        const clipEnd = Math.max(0, DECK_H - targetUnscaledH);
+        const clipBottom = lerp(0, clipEnd, t);
+        const radius = 3 / s;
+
+        tile.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+        tile.style.clipPath = `inset(0px 0px ${clipBottom.toFixed(2)}px 0px round ${radius.toFixed(2)}px)`;
+
+        const textEl = texts[i];
+        if (textEl) {
+          const textOpacity = clamp((t - 0.72) / 0.28, 0, 1);
+          textEl.style.opacity = textOpacity.toFixed(3);
+          textEl.style.transform =
+            textOpacity >= 1 ? "" : `translate3d(0, ${((1 - textOpacity) * 8).toFixed(2)}px, 0)`;
+          textEl.style.pointerEvents = textOpacity > 0.2 ? "auto" : "none";
+        }
+      });
+    }
+
+    function scheduleRender() {
+      if (!enhanced || !sceneVisible || raf) return;
+      raf = requestAnimationFrame(render);
+    }
+
+    function syncMode() {
+      const shouldEnhance = desktopQuery.matches && !reducedMotionQuery.matches;
+      if (shouldEnhance === enhanced) {
+        if (enhanced) {
+          measure();
+          render();
+        }
+        return;
+      }
+
+      enhanced = shouldEnhance;
+      scene.classList.toggle("is-enhanced", enhanced);
+
+      if (enhanced) {
+        measure();
+        render();
+      } else {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        clearInlineStyles();
+      }
+      syncMediaPlayback();
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        sceneVisible = entries[0]?.isIntersecting ?? true;
+        syncMediaPlayback();
+        if (sceneVisible && enhanced) scheduleRender();
+      },
+      { rootMargin: "150px 0px" }
+    );
+    io.observe(scene);
+
+    const ro = new ResizeObserver(() => {
+      if (!enhanced) return;
+      measure();
+      render();
+    });
+    ro.observe(stage);
+
+    window.addEventListener("scroll", scheduleRender, { passive: true });
+    desktopQuery.addEventListener("change", syncMode);
+    reducedMotionQuery.addEventListener("change", () => {
+      if (reducedMotionQuery.matches) userPaused = true;
+      syncMode();
+    });
+
+    syncMode();
+    syncMediaPlayback();
+    document.fonts?.ready.then(() => {
+      if (enhanced) {
+        measure();
+        render();
+      }
+    });
+  }
+</script>
+
+<style>
+  .projects-scene {
+    position: relative;
+  }
+
+  .projects-anchor {
+    position: relative;
+    height: 0;
+    scroll-margin-top: 6rem;
+  }
+
+  .projects-container {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .projects-container {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  .projects-grid-wrap {
+    padding-block: 4rem 3rem;
+  }
+
+  .projects-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .projects-header h2 {
+    margin: 0;
+  }
+
+  .media-toggle {
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    color: var(--color-muted);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .media-toggle:hover,
+  .media-toggle:focus-visible {
+    color: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  .media-toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Static / mobile default: single-column list */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .project-cell {
+    display: flex;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
+  .thumb-slot {
+    width: 112px;
+    height: 126px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .static-media {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .project-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .project-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-ink);
+  }
+
+  .project-desc {
+    margin: 0.5rem 0 0;
+    font-size: var(--text-body-sm);
+    line-height: 1.5;
+    color: var(--color-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .project-link {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: fit-content;
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .project-link:hover,
+  .project-link:focus-visible {
+    color: var(--color-ink);
+  }
+
+  .project-link-arrow {
+    font-size: 1.1em;
+    line-height: 1;
+    transition: transform 0.2s ease;
+  }
+
+  .project-link:hover .project-link-arrow {
+    transform: translateX(2px);
+  }
+
+  .tiles-layer {
+    display: none;
+  }
+
+  /* Tablet 2-column grid */
+  @media (min-width: 768px) {
+    .projects-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+      row-gap: 2.5rem;
+    }
+
+    .project-cell {
+      gap: 1.5rem;
+    }
+
+    .thumb-slot {
+      width: 150px;
+      height: 168px;
+    }
+  }
+
+  /* Desktop 3x2 grid geometry */
+  @media (min-width: 1024px) {
+    .projects-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: clamp(2rem, 4.5vw, 4rem);
+      row-gap: clamp(2rem, 3.5vw, 3rem);
+    }
+
+    .project-cell {
+      gap: clamp(1.25rem, 2.8vw, 2.5rem);
+    }
+
+    .thumb-slot {
+      width: clamp(136px, 13vw, 180px);
+      height: clamp(152px, 14.5vw, 200px);
+    }
+  }
+
+  /* Enhanced sticky scroll scene (desktop 3x2 + no-preference only) */
+  @media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+    .projects-scene.is-enhanced {
+      height: 250svh;
+    }
+
+    .projects-scene.is-enhanced .projects-anchor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100svh;
+      scroll-margin-top: 0;
+      pointer-events: none;
+    }
+
+    .projects-scene.is-enhanced .projects-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+    }
+
+    .projects-scene.is-enhanced .hero-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 12svh;
+      will-change: transform, opacity;
+    }
+
+    .projects-scene.is-enhanced .projects-grid-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      padding-top: 5.5rem;
+      padding-bottom: 2.5rem;
+      pointer-events: none;
+    }
+
+    .projects-scene.is-enhanced .static-media {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .projects-scene.is-enhanced .tiles-layer {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .projects-scene.is-enhanced .media-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 220px;
+      height: 330px;
+      transform-origin: top left;
+      overflow: hidden;
+      will-change: transform, clip-path;
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+    }
+
+    .projects-scene.is-enhanced .media-tile img,
+    .projects-scene.is-enhanced .media-tile video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+  }
+</style>

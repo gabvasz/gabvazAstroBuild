@@ -1,0 +1,22 @@
+---
+import ServiceDetailPage from "../../../views/ServiceDetailPage.astro";
+import { getServices, type Service } from "../../../data/services";
+
+export function getStaticPaths() {
+  const services = getServices("pt-br");
+  return services.map((service, index) => ({
+    params: { id: service.id },
+    props: { service, index, total: services.length },
+  }));
+}
+
+type Props = {
+  service: Service;
+  index: number;
+  total: number;
+};
+
+const { service, index, total } = Astro.props;
+---
+
+<ServiceDetailPage service={service} index={index} total={total} />

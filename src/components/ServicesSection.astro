@@ -1,0 +1,1280 @@
+---
+import ServiceIcon from "./ServiceIcon.astro";
+import { getServices } from "../data/services";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const services = getServices(lang);
+const contactHref = getLocalizedPath("/contact", lang);
+const totalLabel = String(services.length).padStart(2, "0");
+---
+
+<section
+  id="services"
+  class="services-scene"
+  aria-label={t("services.regionLabel")}
+  data-services-scene
+  data-services={JSON.stringify(services)}
+>
+  <div class="services-stage" data-services-stage>
+    <div class="services-inner">
+      <!-- Service tabs bar (desktop & mobile) -->
+      <div
+        class="services-tabs"
+        role="tablist"
+        aria-label={t("services.stepsLabel")}
+        data-service-tabs
+      >
+        {
+          services.map((s, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`service-tab-${s.id}`}
+              class:list={["service-tab", i === 0 && "is-active"]}
+              data-step-btn={i}
+              aria-selected={i === 0 ? "true" : "false"}
+              aria-controls="service-panel"
+              tabindex={i === 0 ? 0 : -1}
+            >
+              <span class="service-tab-num">{String(i + 1).padStart(2, "0")}</span>
+              <span>{s.title}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div
+        id="service-panel"
+        class="services-grid"
+        role="tabpanel"
+        aria-labelledby={`service-tab-${services[0].id}`}
+        data-service-panel
+      >
+        <!-- Left column (5 cols on desktop; below canvas on mobile): Index, Title, Description, CTA -->
+        <div class="services-copy">
+          <div class="services-meta">
+            <span class="services-index" data-service-index aria-hidden="true">
+              01 / {totalLabel}
+            </span>
+            <span class="services-kicker">{t("services.heading")}</span>
+          </div>
+
+          <h2 class="services-title" data-service-title aria-hidden="true">
+            {services[0].title}
+          </h2>
+
+          <p class="services-desc" data-service-desc aria-hidden="true">
+            {services[0].description}
+          </p>
+
+          <!-- Clean screen-reader live region (updated once per service change, never per scramble frame) -->
+          <div class="sr-only" aria-live="polite" aria-atomic="true" data-service-live>
+            {services[0].title}. {services[0].description}
+          </div>
+
+          <div class="services-actions">
+            <a
+              href={services[0].href}
+              class="services-secondary"
+              data-service-learn-more
+            >
+              {t("services.learnMore")}
+            </a>
+            <a href={contactHref} class="services-cta">
+              <span>{t("services.cta")}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right column (7 cols on desktop; above text on mobile): 2D particle cloud -->
+        <div class="services-visual" aria-hidden="true">
+          <canvas class="services-canvas" data-services-canvas></canvas>
+          <div class="services-dither"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Static / no-JS / reduced-motion fallback list -->
+  <div class="services-fallback">
+    <div class="services-fallback-inner">
+      <div class="services-fallback-header">
+        <h2>{t("services.heading")}</h2>
+        <a href={contactHref} class="services-cta">
+          <span>{t("services.cta")}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <ol class="services-fallback-list">
+        {
+          services.map((s, i) => (
+            <li class="services-fallback-item">
+              <div class="services-fallback-top">
+                <ServiceIcon shape={s.shape} class="service-icon" />
+
+                <span class="services-index">
+                  {String(i + 1).padStart(2, "0")} / {totalLabel}
+                </span>
+              </div>
+              <h3>{s.title}</h3>
+              <p>{s.description}</p>
+              <div class="services-fallback-actions">
+                <a href={s.href} class="services-secondary is-compact">
+                  {t("services.learnMore")}
+                </a>
+                <a href={contactHref} class="services-cta is-compact">
+                  <span>{t("services.cta")}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  type ServiceItem = {
+    id: string;
+    title: string;
+    description: string;
+    href: string;
+    shape:
+      | "code"
+      | "wordpress"
+      | "performance"
+      | "seo"
+      | "frameworks"
+      | "tracking"
+      | "brand";
+  };
+
+  const scene = document.querySelector<HTMLElement>("[data-services-scene]");
+  if (scene) {
+    const services: ServiceItem[] = JSON.parse(scene.dataset.services || "[]");
+    const canvas = scene.querySelector<HTMLCanvasElement>("[data-services-canvas]");
+    const panelEl = scene.querySelector<HTMLElement>("[data-service-panel]");
+    const indexEl = scene.querySelector<HTMLElement>("[data-service-index]");
+    const titleEl = scene.querySelector<HTMLElement>("[data-service-title]");
+    const descEl = scene.querySelector<HTMLElement>("[data-service-desc]");
+    const liveEl = scene.querySelector<HTMLElement>("[data-service-live]");
+    const learnMoreEl = scene.querySelector<HTMLAnchorElement>("[data-service-learn-more]");
+    const stepBtns = Array.from(scene.querySelectorAll<HTMLButtonElement>("[data-step-btn]"));
+
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+
+    if (services.length > 0 && canvas && panelEl && indexEl && titleEl && descEl && liveEl) {
+      const ctx = canvas.getContext("2d");
+      const total = services.length;
+      const totalStr = String(total).padStart(2, "0");
+      const maxSteps = Math.max(1, total - 1);
+
+      /* ---------- Deterministic PRNG ---------- */
+      function mulberry32(seed: number) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* ---------- Vector Shape Renderer (240x240 offscreen) ---------- */
+      function drawServiceShape(c: CanvasRenderingContext2D, shape: ServiceItem["shape"]) {
+        c.clearRect(0, 0, 240, 240);
+        c.fillStyle = "#fff";
+        c.strokeStyle = "#fff";
+        c.lineCap = "round";
+        c.lineJoin = "round";
+
+        switch (shape) {
+          case "code": {
+            // </> brackets
+            c.lineWidth = 17;
+            // Left <
+            c.beginPath();
+            c.moveTo(82, 72);
+            c.lineTo(34, 120);
+            c.lineTo(82, 168);
+            c.stroke();
+            // Right >
+            c.beginPath();
+            c.moveTo(158, 72);
+            c.lineTo(206, 120);
+            c.lineTo(158, 168);
+            c.stroke();
+            // Center /
+            c.beginPath();
+            c.moveTo(136, 56);
+            c.lineTo(104, 184);
+            c.stroke();
+            break;
+          }
+          case "wordpress": {
+            // W inside a circle
+            c.lineWidth = 14;
+            c.beginPath();
+            c.arc(120, 120, 88, 0, Math.PI * 2);
+            c.stroke();
+            c.lineWidth = 15;
+            c.beginPath();
+            c.moveTo(64, 84);
+            c.lineTo(88, 162);
+            c.lineTo(120, 102);
+            c.lineTo(152, 162);
+            c.lineTo(176, 84);
+            c.stroke();
+            break;
+          }
+          case "performance": {
+            // Lightning bolt
+            c.beginPath();
+            c.moveTo(136, 26);
+            c.lineTo(62, 130);
+            c.lineTo(116, 130);
+            c.lineTo(102, 214);
+            c.lineTo(178, 108);
+            c.lineTo(124, 108);
+            c.closePath();
+            c.fill();
+            break;
+          }
+          case "seo": {
+            // Magnifier with rising chart bars
+            c.lineWidth = 14;
+            c.beginPath();
+            c.arc(106, 106, 66, 0, Math.PI * 2);
+            c.stroke();
+            // Handle
+            c.lineWidth = 18;
+            c.beginPath();
+            c.moveTo(154, 154);
+            c.lineTo(202, 202);
+            c.stroke();
+            // Rising bars inside lens
+            c.fillRect(72, 114, 14, 24);
+            c.fillRect(98, 96, 14, 42);
+            c.fillRect(124, 76, 14, 62);
+            break;
+          }
+          case "frameworks": {
+            // Atom with 3 intersecting orbits
+            c.beginPath();
+            c.arc(120, 120, 18, 0, Math.PI * 2);
+            c.fill();
+            c.lineWidth = 10;
+            for (let k = 0; k < 3; k++) {
+              c.save();
+              c.translate(120, 120);
+              c.rotate((k * Math.PI) / 3);
+              c.beginPath();
+              c.ellipse(0, 0, 92, 34, 0, 0, Math.PI * 2);
+              c.stroke();
+              c.restore();
+            }
+            break;
+          }
+          case "tracking": {
+            // Target / crosshair
+            c.lineWidth = 12;
+            c.beginPath();
+            c.arc(120, 120, 74, 0, Math.PI * 2);
+            c.stroke();
+            c.lineWidth = 10;
+            c.beginPath();
+            c.arc(120, 120, 40, 0, Math.PI * 2);
+            c.stroke();
+            c.beginPath();
+            c.arc(120, 120, 12, 0, Math.PI * 2);
+            c.fill();
+            // 4 cardinal crosshair ticks
+            c.lineWidth = 12;
+            c.beginPath();
+            c.moveTo(120, 22);
+            c.lineTo(120, 62);
+            c.moveTo(120, 178);
+            c.lineTo(120, 218);
+            c.moveTo(22, 120);
+            c.lineTo(62, 120);
+            c.moveTo(178, 120);
+            c.lineTo(218, 120);
+            c.stroke();
+            break;
+          }
+          case "brand": {
+            // Pen nib + Bezier curve
+            c.lineWidth = 11;
+            // Pen nib outline
+            c.beginPath();
+            c.moveTo(120, 30);
+            c.lineTo(166, 108);
+            c.lineTo(146, 152);
+            c.lineTo(94, 152);
+            c.lineTo(74, 108);
+            c.closePath();
+            c.stroke();
+            // Nib slit + ink hole
+            c.beginPath();
+            c.moveTo(120, 30);
+            c.lineTo(120, 96);
+            c.stroke();
+            c.beginPath();
+            c.arc(120, 106, 11, 0, Math.PI * 2);
+            c.fill();
+            // Sweeping Bezier curve + anchor nodes
+            c.beginPath();
+            c.moveTo(38, 198);
+            c.quadraticCurveTo(120, 160, 202, 198);
+            c.stroke();
+            c.fillRect(30, 190, 16, 16);
+            c.fillRect(194, 190, 16, 16);
+            break;
+          }
+        }
+      }
+
+      /* ---------- Sample N Points per Shape ---------- */
+      function sampleAllShapes(count: number): Float32Array[] {
+        const off = document.createElement("canvas");
+        off.width = 240;
+        off.height = 240;
+        const octx = off.getContext("2d", { willReadFrequently: true })!;
+
+        return services.map((service, shapeIdx) => {
+          drawServiceShape(octx, service.shape);
+          const { data } = octx.getImageData(0, 0, 240, 240);
+          const opaque: number[] = [];
+          for (let y = 0; y < 240; y++) {
+            for (let x = 0; x < 240; x++) {
+              if (data[(y * 240 + x) * 4 + 3] > 120) {
+                opaque.push(x, y);
+              }
+            }
+          }
+
+          const totalPixels = opaque.length / 2;
+          const rand = mulberry32(1337 + shapeIdx * 97);
+          const out = new Float32Array(count * 2);
+          for (let i = 0; i < count; i++) {
+            const pick = Math.floor(rand() * totalPixels) * 2;
+            const px = opaque[pick] ?? 120;
+            const py = opaque[pick + 1] ?? 120;
+            // Normalized [-0.5, 0.5] + tiny subpixel jitter
+            out[i * 2] = (px + (rand() - 0.5)) / 240 - 0.5;
+            out[i * 2 + 1] = (py + (rand() - 0.5)) / 240 - 0.5;
+          }
+          return out;
+        });
+      }
+
+      /* ---------- Particle Buffers ---------- */
+      let N = 0;
+      let shapes: Float32Array[] = [];
+      let delays = new Float32Array(0);
+      let scatterX = new Float32Array(0);
+      let scatterY = new Float32Array(0);
+      let phase = new Float32Array(0);
+      let speed = new Float32Array(0);
+      let bucket = new Uint8Array(0);
+      let repelX = new Float32Array(0);
+      let repelY = new Float32Array(0);
+
+      function ensureParticles(count: number) {
+        if (N === count && shapes.length === total) return;
+        N = count;
+        shapes = sampleAllShapes(N);
+        const rand = mulberry32(424242);
+        delays = new Float32Array(N);
+        scatterX = new Float32Array(N);
+        scatterY = new Float32Array(N);
+        phase = new Float32Array(N);
+        speed = new Float32Array(N);
+        bucket = new Uint8Array(N);
+        repelX = new Float32Array(N);
+        repelY = new Float32Array(N);
+
+        for (let i = 0; i < N; i++) {
+          delays[i] = rand() * 0.24;
+          const angle = rand() * Math.PI * 2;
+          const dist = 0.08 + rand() * 0.22;
+          scatterX[i] = Math.cos(angle) * dist;
+          scatterY[i] = Math.sin(angle) * dist;
+          phase[i] = rand() * Math.PI * 2;
+          speed[i] = 0.7 + rand() * 0.8;
+          const r = rand();
+          bucket[i] = r < 0.6 ? 0 : r < 0.85 ? 1 : 2;
+        }
+      }
+
+      /* ---------- Theme-Aware Accent Palette ---------- */
+      type Mode = "fallback" | "tabbed" | "pinned";
+      let mode: Mode = "fallback";
+      let activeIndex = 0;
+
+      let palette: [string, string, string] = [
+        "rgba(255, 108, 24, 0.72)",
+        "rgba(255, 154, 92, 0.9)",
+        "rgba(255, 226, 200, 0.98)",
+      ];
+
+      function parseHex(hex: string): [number, number, number] {
+        const clean = hex.replace("#", "").trim();
+        const full =
+          clean.length === 3
+            ? clean
+                .split("")
+                .map((c) => c + c)
+                .join("")
+            : clean;
+        const n = parseInt(full, 16);
+        if (!Number.isFinite(n)) return [255, 108, 24];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function syncPalette() {
+        const isDark = document.documentElement.dataset.theme === "dark";
+        const accent =
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--color-accent")
+            .trim() || "#ff6c18";
+        const [r, g, b] = parseHex(accent);
+        if (isDark) {
+          palette = [
+            `rgba(${r}, ${g}, ${b}, 0.72)`,
+            `rgba(${Math.min(255, r + 30)}, ${Math.min(255, g + 56)}, ${Math.min(255, b + 78)}, 0.92)`,
+            "rgba(255, 242, 228, 0.96)",
+          ];
+        } else {
+          palette = [
+            `rgba(${r}, ${g}, ${b}, 0.74)`,
+            `rgba(${Math.max(0, r - 48)}, ${Math.max(0, g - 34)}, ${Math.max(0, b - 16)}, 0.88)`,
+            `rgba(${r}, ${g}, ${b}, 1)`,
+          ];
+        }
+        if (mode === "tabbed") {
+          renderStaticParticles();
+        }
+      }
+
+      /* ---------- ASCII Scramble Engine ---------- */
+      const ASCII_CHARS = "#%&*+=<>/\\";
+      const scrambleTimers = new WeakMap<HTMLElement, number>();
+
+      function scrambleTo(el: HTMLElement, target: string, durationMs: number) {
+        const prev = scrambleTimers.get(el);
+        if (prev) cancelAnimationFrame(prev);
+
+        const len = target.length;
+        const start = performance.now();
+        el.classList.add("is-scrambling");
+
+        function frame(now: number) {
+          const elapsed = now - start;
+          const ratio = Math.min(1, elapsed / durationMs);
+          // Left-to-right lock-in with ~20–30ms feel
+          const lockedCount = Math.floor(ratio * len);
+
+          let out = "";
+          for (let i = 0; i < len; i++) {
+            const ch = target[i];
+            if (ch === " " || ch === "\n") {
+              out += ch;
+            } else if (i < lockedCount) {
+              out += ch;
+            } else {
+              out += ASCII_CHARS[Math.floor(Math.random() * ASCII_CHARS.length)];
+            }
+          }
+          el.textContent = out;
+
+          if (ratio < 1) {
+            scrambleTimers.set(el, requestAnimationFrame(frame));
+          } else {
+            el.textContent = target;
+            el.classList.remove("is-scrambling");
+            scrambleTimers.delete(el);
+          }
+        }
+
+        scrambleTimers.set(el, requestAnimationFrame(frame));
+      }
+
+      /* ---------- Active Service State ---------- */
+      function setActiveService(nextIdx: number, animate: boolean) {
+        if (nextIdx === activeIndex && animate) return;
+        activeIndex = nextIdx;
+        const service = services[activeIndex];
+        if (!service) return;
+
+        const label = `${String(activeIndex + 1).padStart(2, "0")} / ${totalStr}`;
+        indexEl!.textContent = label;
+        liveEl!.textContent = `${service.title}. ${service.description}`;
+        panelEl!.setAttribute("aria-labelledby", `service-tab-${service.id}`);
+        learnMoreEl?.setAttribute("href", service.href);
+
+        stepBtns.forEach((btn, i) => {
+          const active = i === activeIndex;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+          btn.setAttribute("tabindex", active ? "0" : "-1");
+        });
+
+        if (animate) {
+          scrambleTo(titleEl!, service.title, 650);
+          scrambleTo(descEl!, service.description, 850);
+        } else {
+          titleEl!.textContent = service.title;
+          descEl!.textContent = service.description;
+        }
+
+        if (mode === "tabbed") {
+          renderStaticParticles();
+        }
+      }
+
+      /* ---------- Canvas Resize & Pointer Tracking ---------- */
+      let cw = 0;
+      let ch = 0;
+      let dpr = 1;
+      const pointer = { x: -9999, y: -9999, active: false };
+
+      function resizeCanvas() {
+        const rect = canvas!.getBoundingClientRect();
+        cw = Math.max(1, rect.width);
+        ch = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas!.width = Math.round(cw * dpr);
+        canvas!.height = Math.round(ch * dpr);
+        ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      canvas.addEventListener(
+        "pointermove",
+        (e) => {
+          if (mode !== "pinned") return;
+          const r = canvas!.getBoundingClientRect();
+          pointer.x = e.clientX - r.left;
+          pointer.y = e.clientY - r.top;
+          pointer.active = true;
+        },
+        { passive: true }
+      );
+      canvas.addEventListener("pointerleave", () => {
+        pointer.active = false;
+      });
+
+      /* ---------- Scroll Progress & Settle-Snapping (desktop pinned only) ---------- */
+      let visible = true;
+      let raf = 0;
+      let progress = 0;
+      let snapTimer = 0;
+      let isSnapping = false;
+
+      const clamp = (v: number, min: number, max: number) =>
+        Math.min(max, Math.max(min, v));
+      const easeInOutCubic = (t: number) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      function readScrollProgress() {
+        const rect = scene!.getBoundingClientRect();
+        const scrollable = Math.max(1, rect.height - window.innerHeight);
+        progress = clamp(-rect.top / scrollable, 0, 1);
+        const nextIdx = Math.round(progress * maxSteps);
+        if (nextIdx !== activeIndex) {
+          setActiveService(nextIdx, true);
+        }
+      }
+
+      function scrollToStep(idx: number) {
+        const rect = scene!.getBoundingClientRect();
+        const sceneTop = window.scrollY + rect.top;
+        const scrollable = Math.max(1, rect.height - window.innerHeight);
+        const targetY = sceneTop + (idx / maxSteps) * scrollable;
+        isSnapping = true;
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+        window.setTimeout(() => {
+          isSnapping = false;
+        }, 550);
+      }
+
+      function activateTab(idx: number, focusTab = false) {
+        const btn = stepBtns[idx];
+        if (!btn) return;
+        if (focusTab) btn.focus();
+        if (mode === "pinned") {
+          scrollToStep(idx);
+        } else if (mode === "tabbed") {
+          setActiveService(idx, false);
+          btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+      }
+
+      stepBtns.forEach((btn, i) => {
+        btn.addEventListener("click", () => activateTab(i));
+        btn.addEventListener("keydown", (e) => {
+          let next = -1;
+          if (e.key === "ArrowRight") next = (i + 1) % total;
+          else if (e.key === "ArrowLeft") next = (i - 1 + total) % total;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = total - 1;
+          if (next !== -1) {
+            e.preventDefault();
+            activateTab(next, true);
+          }
+        });
+      });
+
+      function cancelSnap() {
+        if (snapTimer) {
+          window.clearTimeout(snapTimer);
+          snapTimer = 0;
+        }
+        isSnapping = false;
+      }
+
+      function scheduleSnap() {
+        if (mode !== "pinned" || !visible || isSnapping) return;
+        if (snapTimer) window.clearTimeout(snapTimer);
+        snapTimer = window.setTimeout(() => {
+          snapTimer = 0;
+          if (mode !== "pinned" || !visible) return;
+          if (progress <= 0.005 || progress >= 0.995) return;
+          const targetIdx = Math.round(progress * maxSteps);
+          const rect = scene!.getBoundingClientRect();
+          const sceneTop = window.scrollY + rect.top;
+          const scrollable = Math.max(1, rect.height - window.innerHeight);
+          const targetY = sceneTop + (targetIdx / maxSteps) * scrollable;
+          if (Math.abs(window.scrollY - targetY) > 6) {
+            isSnapping = true;
+            window.scrollTo({ top: targetY, behavior: "smooth" });
+            window.setTimeout(() => {
+              isSnapping = false;
+            }, 500);
+          }
+        }, 150);
+      }
+
+      /* ---------- Static Particle Draw (mobile: particle style, zero animation) ---------- */
+      function renderStaticParticles() {
+        if (!ctx || !shapes.length || cw <= 1 || ch <= 1) return;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const arr = shapes[activeIndex] ?? shapes[0];
+        const scale = Math.min(cw, ch) * 0.82;
+        const cx = cw * 0.5;
+        const cy = ch * 0.5;
+        const pSize = 2.0;
+
+        for (let b = 0; b < 3; b++) {
+          ctx.fillStyle = palette[b];
+          const sz = b === 2 ? pSize * 1.25 : pSize;
+          for (let i = 0; i < N; i++) {
+            if (bucket[i] !== b) continue;
+            const idx2 = i * 2;
+            ctx.fillRect(cx + arr[idx2] * scale, cy + arr[idx2 + 1] * scale, sz, sz);
+          }
+        }
+      }
+
+      /* ---------- Animated Morph Loop (desktop pinned only) ---------- */
+      const REPEL_RADIUS = 80;
+      const REPEL_RADIUS_SQ = REPEL_RADIUS * REPEL_RADIUS;
+
+      function renderParticles(now: number) {
+        raf = 0;
+        if (mode !== "pinned" || !visible || !ctx) return;
+
+        const time = now * 0.0014;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const scaled = progress * maxSteps;
+        const fromIdx = Math.min(maxSteps, Math.floor(scaled));
+        const toIdx = Math.min(maxSteps, fromIdx + 1);
+        const frac = scaled - fromIdx;
+
+        const fromArr = shapes[fromIdx];
+        const toArr = shapes[toIdx];
+        const scale = Math.min(cw, ch) * 0.72;
+        const cx = cw * 0.5;
+        const cy = ch * 0.5;
+        const pSize = 2.3;
+
+        // Draw in 3 color buckets to minimize fillStyle state switches
+        for (let b = 0; b < 3; b++) {
+          ctx.fillStyle = palette[b];
+          const sz = b === 2 ? pSize * 1.25 : pSize;
+
+          for (let i = 0; i < N; i++) {
+            if (bucket[i] !== b) continue;
+
+            const rawT = clamp((frac - delays[i]) / 0.76, 0, 1);
+            const t = easeInOutCubic(rawT);
+            const scatter = Math.sin(t * Math.PI);
+
+            const idx2 = i * 2;
+            const nx =
+              fromArr[idx2] +
+              (toArr[idx2] - fromArr[idx2]) * t +
+              scatterX[i] * scatter;
+            const ny =
+              fromArr[idx2 + 1] +
+              (toArr[idx2 + 1] - fromArr[idx2 + 1]) * t +
+              scatterY[i] * scatter;
+
+            const floatX = Math.sin(time * speed[i] + phase[i]) * 2.2;
+            const floatY = Math.cos(time * speed[i] * 0.85 + phase[i]) * 2.2;
+            const baseX = cx + nx * scale + floatX;
+            const baseY = cy + ny * scale + floatY;
+
+            // Mouse repulsion within 80px
+            let targetRx = 0;
+            let targetRy = 0;
+            if (pointer.active) {
+              const dx = baseX - pointer.x;
+              const dy = baseY - pointer.y;
+              const distSq = dx * dx + dy * dy;
+              if (distSq > 0.01 && distSq < REPEL_RADIUS_SQ) {
+                const dist = Math.sqrt(distSq);
+                const push = (1 - dist / REPEL_RADIUS) * 28;
+                targetRx = (dx / dist) * push;
+                targetRy = (dy / dist) * push;
+              }
+            }
+            repelX[i] += (targetRx - repelX[i]) * 0.18;
+            repelY[i] += (targetRy - repelY[i]) * 0.18;
+
+            ctx.fillRect(baseX + repelX[i], baseY + repelY[i], sz, sz);
+          }
+        }
+
+        raf = requestAnimationFrame(renderParticles);
+      }
+
+      function startLoop() {
+        if (!raf && mode === "pinned" && visible) {
+          raf = requestAnimationFrame(renderParticles);
+        }
+      }
+
+      function stopLoop() {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      }
+
+      function syncMode() {
+        const nextMode: Mode = reducedMotionQuery.matches
+          ? "fallback"
+          : desktopQuery.matches
+            ? "pinned"
+            : "tabbed";
+
+        mode = nextMode;
+        scene!.classList.toggle("is-pinned", mode === "pinned");
+        scene!.classList.toggle("is-tabbed", mode === "tabbed");
+
+        if (mode === "pinned") {
+          ensureParticles(4200);
+          resizeCanvas();
+          readScrollProgress();
+          setActiveService(activeIndex, false);
+          startLoop();
+        } else if (mode === "tabbed") {
+          stopLoop();
+          cancelSnap();
+          ensureParticles(1800);
+          resizeCanvas();
+          setActiveService(activeIndex, false);
+          renderStaticParticles();
+        } else {
+          stopLoop();
+          cancelSnap();
+        }
+      }
+
+      syncPalette();
+      const themeObserver = new MutationObserver(syncPalette);
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          visible = entries[0]?.isIntersecting ?? true;
+          if (visible && mode === "pinned") {
+            readScrollProgress();
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { rootMargin: "120px 0px" }
+      );
+      io.observe(scene);
+
+      const ro = new ResizeObserver(() => {
+        if (mode === "pinned") {
+          resizeCanvas();
+        } else if (mode === "tabbed") {
+          resizeCanvas();
+          renderStaticParticles();
+        }
+      });
+      ro.observe(canvas);
+
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (mode !== "pinned" || !visible) return;
+          readScrollProgress();
+          scheduleSnap();
+        },
+        { passive: true }
+      );
+      window.addEventListener("wheel", cancelSnap, { passive: true });
+      window.addEventListener("touchstart", cancelSnap, { passive: true });
+      window.addEventListener("keydown", cancelSnap, { passive: true });
+
+      reducedMotionQuery.addEventListener("change", syncMode);
+      desktopQuery.addEventListener("change", syncMode);
+
+      syncMode();
+    }
+  }
+</script>
+
+<style>
+  .services-scene {
+    position: relative;
+    background: transparent;
+  }
+
+  /* Default (no-JS or prefers-reduced-motion: reduce): show static fallback */
+  .services-stage {
+    display: none;
+  }
+
+  .services-fallback {
+    padding-block: 4rem 3rem;
+  }
+
+  .services-fallback-inner {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .services-fallback-inner {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  .services-fallback-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .services-fallback-header h2 {
+    margin: 0;
+  }
+
+  /* Vertical list on mobile, scaling to 2 cols (tablet) and 3 cols (desktop) like Projects */
+  .services-fallback-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .services-fallback-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+      row-gap: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .services-fallback-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: clamp(2rem, 4.5vw, 4rem);
+      row-gap: clamp(2rem, 3.5vw, 3rem);
+    }
+  }
+
+  .services-fallback-item {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .services-fallback-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .service-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    color: var(--color-accent);
+  }
+
+  .services-fallback-item h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-subheading);
+    color: var(--color-ink);
+  }
+
+  .services-fallback-item p {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    line-height: 1.55;
+    color: var(--color-muted);
+  }
+
+  .services-fallback-actions {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  /* Tabs bar (shared by mobile tabbed & desktop pinned modes) */
+  .services-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .services-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .service-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+    color: var(--color-muted);
+    padding: 0.45rem 0.9rem;
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .service-tab:hover {
+    color: var(--color-ink);
+    border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+
+  .service-tab.is-active {
+    color: var(--color-ink);
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  }
+
+  .service-tab:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .service-tab-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-accent);
+  }
+
+  /* Shared typography & CTA */
+  .services-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .services-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    color: var(--color-accent);
+  }
+
+  .services-kicker {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-muted);
+  }
+
+  .services-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--color-ink);
+    min-height: 2.2em;
+  }
+
+  .services-title.is-scrambling {
+    font-family: var(--font-mono);
+    font-size: clamp(1.5rem, 1rem + 1.8vw, 2.5rem);
+    letter-spacing: -0.02em;
+  }
+
+  .services-desc {
+    margin: 0.85rem 0 0;
+    max-width: 44ch;
+    font-size: var(--text-body);
+    line-height: 1.6;
+    color: var(--color-muted);
+    min-height: 4.8em;
+  }
+
+  .services-desc.is-scrambling {
+    font-family: var(--font-mono);
+    font-size: var(--text-body-sm);
+  }
+
+  .services-actions {
+    margin-top: 1.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .services-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: #fff;
+    padding: 0.7rem 1.4rem;
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .services-cta:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  .services-cta:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .services-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    color: var(--color-ink);
+    padding: 0.7rem 1.35rem;
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .services-secondary:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+  }
+
+  .services-secondary:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .services-cta.is-compact,
+  .services-secondary.is-compact {
+    padding: 0.5rem 1rem;
+    font-size: var(--text-caption);
+  }
+
+  .services-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Subtle ASCII / dither texture overlay */
+  .services-dither {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-ink) 18%, transparent) 0.75px,
+      transparent 0.75px
+    );
+    background-size: 6px 6px;
+    opacity: 0.22;
+    mask-image: radial-gradient(circle at center, #000 35%, transparent 78%);
+  }
+
+  /* Mobile / tablet tabbed mode (< 1024px): NO pin scroll, NO animation, static particle style */
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .services-scene.is-tabbed .services-fallback {
+      display: none;
+    }
+
+    .services-scene.is-tabbed .services-stage {
+      display: block;
+      position: static;
+      height: auto;
+      width: 100%;
+    }
+
+    .services-scene.is-tabbed .services-inner {
+      width: 100%;
+      max-width: 1360px;
+      margin-inline: auto;
+      padding: 4rem 1.5rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .services-scene.is-tabbed .services-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .services-scene.is-tabbed .services-visual {
+      order: -1;
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+
+    .services-scene.is-tabbed .services-copy {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .services-scene.is-tabbed .services-title,
+    .services-scene.is-tabbed .services-desc {
+      min-height: 0;
+    }
+  }
+
+  /* Desktop pinned sticky scene (>= 1024px + motion allowed only): tighter 280svh */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .services-scene.is-pinned {
+      height: 280svh;
+    }
+
+    .services-scene.is-pinned .services-fallback {
+      display: none;
+    }
+
+    .services-scene.is-pinned .services-stage {
+      display: flex;
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .services-scene.is-pinned .services-inner {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      margin-inline: auto;
+      padding-inline: 2.5rem;
+      padding-top: 5.5rem;
+      padding-bottom: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .services-scene.is-pinned .services-tabs {
+      justify-content: center;
+      flex-wrap: wrap;
+      overflow-x: visible;
+      padding-bottom: 0;
+    }
+
+    .services-scene.is-pinned .services-grid {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: center;
+      gap: 2.5rem;
+    }
+
+    .services-scene.is-pinned .services-copy {
+      grid-column: span 5 / span 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .services-scene.is-pinned .services-visual {
+      grid-column: span 7 / span 7;
+      position: relative;
+      height: 100%;
+      width: 100%;
+    }
+  }
+</style>

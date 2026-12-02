@@ -1,0 +1,89 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/Container.astro";
+import ItemCard from "../components/ItemCard.astro";
+import Notice from "../components/Notice.astro";
+import ServiceIcon from "../components/ServiceIcon.astro";
+import { getServices, type Service } from "../data/services";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
+
+interface Props {
+  service: Service;
+  index: number;
+  total: number;
+}
+
+const { service, index, total } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const contactHref = getLocalizedPath("/contact", lang);
+const otherServices = getServices(lang).filter((s) => s.id !== service.id);
+const stepLabel = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+---
+
+<Layout title={`${service.title} | ${t("site.title")}`} description={service.description}>
+  <main>
+    <Container class="space-y-8 pt-28 pb-16">
+      <nav>
+        <a
+          href={getLocalizedPath("/#services", lang)}
+          class="text-sm font-medium text-muted underline-offset-[6px] transition-colors hover:text-ink hover:underline hover:decoration-accent"
+        >
+          {t("services.backToServices")}
+        </a>
+      </nav>
+
+      <header class="space-y-4">
+        <div class="flex items-center gap-3">
+          <ServiceIcon shape={service.shape} size={44} class="h-11 w-11 text-accent" />
+          <span class="font-mono text-sm font-semibold tracking-[0.08em] text-accent tabular-nums">
+            {stepLabel}
+          </span>
+        </div>
+
+        <h1>{service.title}</h1>
+        <p class="max-w-[60ch] text-muted">{service.description}</p>
+
+        <div class="pt-2">
+          <a
+            href={contactHref}
+            class="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            <span>{t("services.cta")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </header>
+
+      <div class="grid gap-3.5 md:grid-cols-2">
+        <ItemCard title={t("services.detail.overviewTitle")} number="01">
+          <ul class="list-disc space-y-1.5 pl-4">
+            {service.deliverables.map((item) => <li>{item}</li>)}
+          </ul>
+        </ItemCard>
+
+        <ItemCard title={t("services.detail.processTitle")} number="02">
+          {service.processNote}
+        </ItemCard>
+      </div>
+
+      <Notice>{t("services.detail.notice")}</Notice>
+
+      <section class="space-y-3 pt-2">
+        <h2>{t("services.detail.otherServices")}</h2>
+        <div class="flex flex-wrap gap-2">
+          {
+            otherServices.map((s) => (
+              <a
+                href={s.href}
+                class="rounded-full border border-border bg-surface/70 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent"
+              >
+                {s.title}
+              </a>
+            ))
+          }
+        </div>
+      </section>
+    </Container>
+  </main>
+</Layout>

@@ -1,11 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Container from "../components/Container.astro";
 import Hero from "../components/Hero.astro";
 import ProjectsReveal from "../components/ProjectsReveal.astro";
-import SkillsGraph from "../components/SkillsGraph.astro";
-import Notice from "../components/Notice.astro";
-import Status from "../components/Status.astro";
+import ServicesSection from "../components/ServicesSection.astro";
+import TestimonialsSection from "../components/TestimonialsSection.astro";
 import { getLangFromUrl, useTranslations } from "../i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
@@ -23,26 +21,14 @@ const t = useTranslations(lang);
         subtitle={t("hero.subtitle")}
         navLabel={t("hero.navLabel")}
         links={[
-          { label: t("hero.link.skills"), href: "#skills" },
+          { label: t("hero.link.services"), href: "#services" },
           { label: t("hero.link.work"), href: "#work" },
-          { label: t("hero.link.interests"), href: "#interests" },
+          { label: t("hero.link.testimonials"), href: "#testimonials" },
         ]}
       />
     </ProjectsReveal>
 
-    <Container class="space-y-8 py-10">
-      <SkillsGraph />
-
-      <section id="interests" class="scroll-mt-24 space-y-8">
-        <Notice>{t("home.interests.notice")}</Notice>
-
-        <div class="flex flex-wrap gap-2.5">
-          <Status variant="success">{t("home.status.success")}</Status>
-          <Status variant="warning">{t("home.status.warning")}</Status>
-          <Status variant="error">{t("home.status.error")}</Status>
-          <Status variant="info">{t("home.status.info")}</Status>
-        </div>
-      </section>
-    </Container>
+    <ServicesSection />
+    <TestimonialsSection />
   </main>
 </Layout>

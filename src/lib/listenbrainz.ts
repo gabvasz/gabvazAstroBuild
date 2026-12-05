@@ -189,16 +189,21 @@ export function aggregateTopAlbumsFromListens(
       }
     }
 
-    const releaseUrl = bucket.releaseMbid
-      ? `https://listenbrainz.org/release/${encodeURIComponent(bucket.releaseMbid)}/`
-      : "";
+    const lastFmAlbumUrl =
+      topArtist && bucket.name
+        ? `https://www.last.fm/music/${encodeURIComponent(topArtist)}/${encodeURIComponent(bucket.name)}`
+        : "";
 
     return {
       rank: index + 1,
       name: bucket.name,
       artist: topArtist,
       playcount: bucket.playcount,
-      url: bucket.spotifyAlbumUrl || releaseUrl || bucket.originUrl || profileUrl,
+      url:
+        bucket.spotifyAlbumUrl ||
+        lastFmAlbumUrl ||
+        bucket.originUrl ||
+        profileUrl,
       imageUrl: bucket.imageUrl,
     };
   });
@@ -238,7 +243,7 @@ export async function fetchListenBrainzTopAlbums(options?: {
     "gridsemmargem";
 
   const limit = options?.limit ?? 5;
-  const profileUrl = `https://listenbrainz.org/user/${encodeURIComponent(username)}/`;
+  const profileUrl = "https://www.last.fm/user/gridsemmargem";
   const cutoffTs = Math.floor(Date.now() / 1000) - SEVEN_DAYS_SECONDS;
 
   const collected: RawListen[] = [];

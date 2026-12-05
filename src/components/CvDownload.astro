@@ -1,70 +1,64 @@
 ---
+import { getCvDocument } from "../data/cv";
 import { getLangFromUrl } from "../i18n/ui";
 
 interface Props {
   cvPath?: string;
   downloadName?: string;
+  triggerLabel?: string;
+  id?: string;
 }
 
 const lang = getLangFromUrl(Astro.url);
+const cv = getCvDocument(lang);
 const {
   cvPath = "/gabriel-vaz-cv.pdf",
   downloadName = "Gabriel-Vaz-Freier-CV.pdf",
+  triggerLabel,
+  id = "cv-preview-dialog",
 } = Astro.props;
 
-const webhookUrl = import.meta.env.PUBLIC_CV_LEAD_WEBHOOK ?? "";
+const titleId = `${id}-title`;
 
 const copy =
   lang === "pt-br"
     ? {
-        trigger: "Baixar CV (PDF)",
-        title: "baixar currículo",
-        close: "Fechar janela",
-        emailLabel: "E-mail (opcional)",
-        emailHint:
-          "Deixe seu e-mail se quiser manter contato — ou deixe em branco apenas para baixar.",
-        emailPlaceholder: "voce@empresa.com",
-        emailError:
-          "Digite um e-mail válido no formato voce@empresa.com ou deixe o campo em branco.",
-        challengePrefix: "Verificação anti-spam: quanto é",
-        challengeRefresh: "Gerar outra conta",
-        challengeHint: "Responda com números para liberar o download.",
-        challengeError: "Resposta incorreta. Confira a soma acima e tente novamente.",
-        submit: "Liberar e baixar CV",
-        submitting: "Preparando download…",
-        success: "Download iniciado! Obrigado pelo interesse.",
-        cancel: "Cancelar",
-        errorLabel: "Erro",
+        trigger: "Ver CV",
+        title: "currículo",
+        subtitle: "Gabriel Vaz Freier · PDF",
+        gatePrompt: "Escolha como prefere acessar meu currículo:",
+        viewOptionTitle: "Ver no navegador",
+        viewOptionHint: "Abrir e ler agora mesmo nesta janela",
+        downloadOptionTitle: "Baixar PDF",
+        downloadOptionHint: "Salvar uma cópia direto no dispositivo",
+        close: "Fechar",
+        closeAria: "Fechar janela do currículo",
+        downloadPdf: "Baixar PDF",
+        openNewTab: "Abrir PDF em nova aba",
+        viewerLabel: "Visualização do currículo de Gabriel Vaz Freier",
+        fallbackText:
+          "Seu navegador não exibe PDFs integrados nesta janela. Você pode abrir ou baixar o arquivo diretamente abaixo.",
       }
     : {
-        trigger: "Download CV (PDF)",
-        title: "download resume",
-        close: "Close dialog",
-        emailLabel: "Email (optional)",
-        emailHint:
-          "Leave your email if you'd like to connect — or leave it blank just to download.",
-        emailPlaceholder: "you@company.com",
-        emailError:
-          "Enter a valid email in the format you@company.com, or leave the field blank.",
-        challengePrefix: "Anti-spam check: what is",
-        challengeRefresh: "Generate a new question",
-        challengeHint: "Enter the number above to unlock the PDF download.",
-        challengeError: "Incorrect answer. Check the sum above and try again.",
-        submit: "Verify & download CV",
-        submitting: "Starting download…",
-        success: "Download started! Thanks for checking out my CV.",
-        cancel: "Cancel",
-        errorLabel: "Error",
+        trigger: "Check CV",
+        title: "curriculum vitae",
+        subtitle: "Gabriel Vaz Freier · PDF",
+        gatePrompt: "Choose how you'd like to check my resume:",
+        viewOptionTitle: "View in browser",
+        viewOptionHint: "Preview the file right here on the page",
+        downloadOptionTitle: "Download PDF",
+        downloadOptionHint: "Save a copy directly to your device",
+        close: "Close",
+        closeAria: "Close CV dialog",
+        downloadPdf: "Download PDF",
+        openNewTab: "Open PDF in new tab",
+        viewerLabel: "Gabriel Vaz Freier Curriculum Vitae preview",
+        fallbackText:
+          "Your browser cannot display embedded PDFs inline. You can open or download the file directly below.",
       };
 ---
 
-<div
-  class="cv-download-root"
-  data-cv-root
-  data-cv-path={cvPath}
-  data-cv-filename={downloadName}
-  data-cv-webhook={webhookUrl}
->
+<div class="cv-download-root" data-cv-root>
   <button type="button" class="cv-trigger-btn" data-cv-open>
     <svg
       width="18"
@@ -77,26 +71,33 @@ const copy =
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-      <polyline points="7 10 12 15 17 10"></polyline>
-      <line x1="12" y1="15" x2="12" y2="3"></line>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <line x1="16" y1="13" x2="8" y2="13"></line>
+      <line x1="16" y1="17" x2="8" y2="17"></line>
+      <line x1="10" y1="9" x2="8" y2="9"></line>
     </svg>
-    <span>{copy.trigger}</span>
+    <span>{triggerLabel ?? copy.trigger}</span>
   </button>
 
   <dialog
-    id="cv-download-dialog"
+    id={id}
     class="cv-dialog"
     closedby="any"
-    aria-labelledby="cv-dialog-title"
+    aria-labelledby={titleId}
     data-cv-dialog
+    data-cv-step="gate"
   >
     <div class="cv-dialog-header">
-      <h1 id="cv-dialog-title" class="cv-dialog-title">{copy.title}</h1>
+      <div class="cv-dialog-heading">
+        <h1 id={titleId} class="cv-dialog-title">{copy.title}</h1>
+        <p class="cv-dialog-subtitle">{copy.subtitle}</p>
+      </div>
+
       <button
         type="button"
-        class="cv-close-btn"
-        aria-label={copy.close}
+        class="cv-icon-close-btn"
+        aria-label={copy.closeAria}
         data-cv-close
       >
         <svg
@@ -115,400 +116,437 @@ const copy =
       </button>
     </div>
 
-    <form class="cv-form" method="post" action="#" novalidate data-cv-form>
-      <!-- Honeypot field: hidden from humans and assistive tech -->
-      <div class="cv-hp" aria-hidden="true">
-        <label for="cv-company-website">Website</label>
-        <input
-          type="text"
-          id="cv-company-website"
-          name="company_website"
-          tabindex="-1"
-          autocomplete="off"
-        />
-      </div>
+    <!-- Step 1: Choice gate (View in browser vs Download PDF) -->
+    <div class="cv-gate" data-cv-gate>
+      <p class="cv-gate-prompt">{copy.gatePrompt}</p>
 
-      <div class="cv-field">
-        <label for="cv-email" class="cv-label">{copy.emailLabel}</label>
-        <span id="cv-email-hint" class="cv-hint">{copy.emailHint}</span>
-        <input
-          type="email"
-          id="cv-email"
-          name="email"
-          class="cv-input"
-          placeholder={copy.emailPlaceholder}
-          autocomplete="email"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck="false"
-          enterkeyhint="next"
-          maxlength="160"
-          aria-invalid="false"
-          aria-describedby="cv-email-hint"
-          data-error="cv-email-error"
+      <div class="cv-gate-choices">
+        <button
+          type="button"
+          class="cv-choice-card"
+          data-cv-show-viewer
           autofocus
-        />
-        <div id="cv-email-error" class="cv-error-msg">
-          <span role="img" aria-label={copy.errorLabel}>⚠</span>
-          <span>{copy.emailError}</span>
-        </div>
-      </div>
-
-      <div class="cv-field">
-        <div class="cv-challenge-row">
-          <label for="cv-captcha" class="cv-label">
-            <span>{copy.challengePrefix}</span>{" "}
-            <strong class="cv-math-expr" data-cv-math>3 + 4</strong>
-            <span>?</span>
-            <span aria-hidden="true" class="text-accent">*</span>
-          </label>
-          <button
-            type="button"
-            class="cv-refresh-btn"
-            aria-label={copy.challengeRefresh}
-            data-cv-refresh
-          >
+        >
+          <span class="cv-choice-icon" aria-hidden="true">
             <svg
-              width="15"
-              height="15"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
-              aria-hidden="true"
             >
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-              <path d="M3 3v5h5"></path>
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-              <path d="M16 16h5v5"></path>
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
             </svg>
-          </button>
-        </div>
-        <span id="cv-captcha-hint" class="cv-hint">{copy.challengeHint}</span>
-        <input
-          type="text"
-          id="cv-captcha"
-          name="captcha"
-          class="cv-input cv-input-short"
-          inputmode="numeric"
-          pattern="[0-9]+"
-          required
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck="false"
-          enterkeyhint="done"
-          maxlength="4"
-          aria-invalid="false"
-          aria-describedby="cv-captcha-hint"
-          data-error="cv-captcha-error"
-          data-error-msg={copy.challengeError}
-        />
-        <div id="cv-captcha-error" class="cv-error-msg">
-          <span role="img" aria-label={copy.errorLabel}>⚠</span>
-          <span>{copy.challengeError}</span>
-        </div>
-      </div>
-
-      <p
-        class="cv-status"
-        role="status"
-        aria-live="polite"
-        hidden
-        data-cv-status
-        data-msg-success={copy.success}
-      >
-      </p>
-
-      <div class="cv-actions">
-        <button type="button" class="cv-cancel-btn" data-cv-close>
-          {copy.cancel}
+          </span>
+          <span class="cv-choice-body">
+            <span class="cv-choice-title">{copy.viewOptionTitle}</span>
+            <span class="cv-choice-hint">{copy.viewOptionHint}</span>
+          </span>
         </button>
-        <button
-          type="submit"
-          class="cv-submit-btn"
-          data-cv-submit
-          data-label-default={copy.submit}
-          data-label-busy={copy.submitting}
+
+        <a
+          href={cvPath}
+          download={downloadName}
+          class="cv-choice-card cv-choice-card--accent"
+          data-cv-gate-download
         >
-          <span>{copy.submit}</span>
-          <span aria-hidden="true">↓</span>
-        </button>
+          <span class="cv-choice-icon" aria-hidden="true">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </span>
+          <span class="cv-choice-body">
+            <span class="cv-choice-title">{copy.downloadOptionTitle}</span>
+            <span class="cv-choice-hint">{copy.downloadOptionHint}</span>
+          </span>
+        </a>
       </div>
-    </form>
+    </div>
 
-    <div class="visually-hidden" aria-live="polite" data-cv-announcer></div>
+    <!-- Step 2: Inline viewer (Mobile reflowed reader on mobile viewports; Native PDF viewer on desktop) -->
+    <div class="cv-viewer-shell" data-cv-viewer-shell hidden>
+      <!-- Mobile-optimized reflowed CV reader -->
+      <div
+        class="cv-mobile-reader"
+        role="region"
+        aria-label={copy.viewerLabel}
+        tabindex="0"
+        data-cv-mobile-reader
+        hidden
+      >
+        <article class="cv-doc">
+          <header class="cv-doc-header">
+            <h2 class="cv-doc-name">{cv.name}</h2>
+            <p class="cv-doc-headline">{cv.headline}</p>
+            <p class="cv-doc-location">{cv.location}</p>
+            <ul class="cv-doc-contacts">
+              <li>
+                <a href={`mailto:${cv.email}`}>{cv.email}</a>
+              </li>
+              <li>
+                <a href={cv.phoneHref}>{cv.phone}</a>
+              </li>
+              <li>
+                <a href={cv.portfolioHref} target="_blank" rel="noopener noreferrer">
+                  {cv.portfolioLabel}
+                </a>
+              </li>
+              <li>
+                <a href={cv.linkedinHref} target="_blank" rel="noopener noreferrer">
+                  {cv.linkedinLabel}
+                </a>
+              </li>
+            </ul>
+          </header>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.summary}</h3>
+            <p class="cv-doc-p">{cv.summary}</p>
+          </section>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.skills}</h3>
+            <ul class="cv-doc-list">
+              {
+                cv.skills.map((group) => (
+                  <li>
+                    <strong class="cv-doc-strong">{group.label}:</strong> {group.items}
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.experience}</h3>
+            <div class="cv-doc-jobs">
+              {
+                cv.experience.map((job) => (
+                  <div class="cv-doc-job">
+                    <div class="cv-doc-job-head">
+                      <h4 class="cv-doc-job-title">
+                        {job.role} <span class="cv-doc-sep">·</span>{" "}
+                        <span class="cv-doc-company">{job.company}</span>
+                      </h4>
+                      <span class="cv-doc-period">{job.period}</span>
+                    </div>
+                    <ul class="cv-doc-list">
+                      {job.bullets.map((b) => (
+                        <li>{b}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              }
+            </div>
+          </section>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.education}</h3>
+            <ul class="cv-doc-edu-list">
+              {
+                cv.education.map((ed) => (
+                  <li>
+                    <span class="cv-doc-year">{ed.year}</span>
+                    <span>{ed.detail}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </section>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.courses}</h3>
+            <p class="cv-doc-p">{cv.courses}</p>
+          </section>
+
+          <section class="cv-doc-section">
+            <h3 class="cv-doc-section-title">{cv.sections.languages}</h3>
+            <p class="cv-doc-p">{cv.languages}</p>
+          </section>
+        </article>
+      </div>
+
+      <!-- Desktop embedded PDF viewer -->
+      <div class="cv-desktop-viewer" data-cv-desktop-viewer hidden>
+        <template data-cv-viewer-template>
+          <object
+            class="cv-viewer"
+            data={`${cvPath}#view=FitH`}
+            type="application/pdf"
+            aria-label={copy.viewerLabel}
+          >
+            <div class="cv-viewer-fallback">
+              <p class="cv-fallback-text">{copy.fallbackText}</p>
+              <div class="cv-fallback-actions">
+                <a
+                  href={cvPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="cv-cancel-btn"
+                >
+                  <span>{copy.openNewTab}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+                <a href={cvPath} download={downloadName} class="cv-download-btn">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>{copy.downloadPdf}</span>
+                </a>
+              </div>
+            </div>
+          </object>
+        </template>
+      </div>
+    </div>
+
+    <div class="cv-dialog-footer">
+      <button type="button" class="cv-cancel-btn" data-cv-close>
+        {copy.close}
+      </button>
+
+      <a
+        href={cvPath}
+        download={downloadName}
+        class="cv-download-btn"
+        data-cv-viewer-download
+        hidden
+      >
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>{copy.downloadPdf}</span>
+      </a>
+    </div>
   </dialog>
 </div>
 
 <script>
-  const root = document.querySelector<HTMLElement>("[data-cv-root]");
-  if (root) {
+  let supportsDisplayTransition: boolean | undefined;
+
+  function canTransitionDisplay(): boolean {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+      return false;
+    }
+    const probe = document.createElement("div");
+    probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = "none";
+    supportsDisplayTransition = getComputedStyle(probe).display === "block";
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit(): boolean {
+    return Boolean(window.CSS?.supports?.("overlay", "auto")) && canTransitionDisplay();
+  }
+
+  async function closeDialogSmoothly(dialog: HTMLDialogElement, returnVal = "") {
+    if (!dialog.open) return;
+    if (!supportsTopLayerExit()) {
+      dialog.setAttribute("data-closing", "");
+      const animations = dialog.getAnimations({ subtree: true });
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((resolve) => window.setTimeout(resolve, 400)),
+        ]);
+      }
+      if (!dialog.hasAttribute("data-closing")) return;
+      dialog.removeAttribute("data-closing");
+    }
+    dialog.close(returnVal);
+  }
+
+  const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobileViewerQuery = window.matchMedia(
+    "(max-width: 767px), (pointer: coarse) and (max-width: 1023px)"
+  );
+
+  document.querySelectorAll<HTMLElement>("[data-cv-root]").forEach((root) => {
     const dialog = root.querySelector<HTMLDialogElement>("[data-cv-dialog]");
     const openBtn = root.querySelector<HTMLButtonElement>("[data-cv-open]");
     const closeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cv-close]"));
-    const form = root.querySelector<HTMLFormElement>("[data-cv-form]");
-    const emailInput = root.querySelector<HTMLInputElement>("#cv-email");
-    const captchaInput = root.querySelector<HTMLInputElement>("#cv-captcha");
-    const hpInput = root.querySelector<HTMLInputElement>("#cv-company-website");
-    const mathEl = root.querySelector<HTMLElement>("[data-cv-math]");
-    const refreshBtn = root.querySelector<HTMLButtonElement>("[data-cv-refresh]");
-    const submitBtn = root.querySelector<HTMLButtonElement>("[data-cv-submit]");
-    const statusEl = root.querySelector<HTMLElement>("[data-cv-status]");
-    const announcer = root.querySelector<HTMLElement>("[data-cv-announcer]");
+    const gateEl = root.querySelector<HTMLElement>("[data-cv-gate]");
+    const showViewerBtn = root.querySelector<HTMLButtonElement>("[data-cv-show-viewer]");
+    const gateDownloadLink = root.querySelector<HTMLAnchorElement>("[data-cv-gate-download]");
+    const viewerShell = root.querySelector<HTMLElement>("[data-cv-viewer-shell]");
+    const mobileReader = root.querySelector<HTMLElement>("[data-cv-mobile-reader]");
+    const desktopViewer = root.querySelector<HTMLElement>("[data-cv-desktop-viewer]");
+    const viewerDownloadLink = root.querySelector<HTMLAnchorElement>("[data-cv-viewer-download]");
+    const viewerTpl = root.querySelector<HTMLTemplateElement>("[data-cv-viewer-template]");
 
-    const cvPath = root.dataset.cvPath || "/gabriel-vaz-cv.pdf";
-    const cvFilename = root.dataset.cvFilename || "Gabriel-Vaz-Freier-CV.pdf";
-    const webhookUrl = root.dataset.cvWebhook || "";
+    if (!dialog || !openBtn || !gateEl || !viewerShell || !mobileReader || !desktopViewer) return;
 
-    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let viewerMounted = false;
 
-    if (
-      dialog &&
-      openBtn &&
-      form &&
-      emailInput &&
-      captchaInput &&
-      mathEl &&
-      submitBtn &&
-      statusEl &&
-      announcer
-    ) {
-      let expectedAnswer = 7;
-      let openedAt = 0;
-      let announceTimer = 0;
+    function ensureDesktopPdfMounted() {
+      if (viewerMounted || !viewerTpl || !desktopViewer) return;
+      desktopViewer.append(viewerTpl.content.cloneNode(true));
+      viewerMounted = true;
+    }
 
-      /* ---------- Liquid glass pointer highlight ---------- */
-      if (canHover) {
-        dialog.addEventListener("pointermove", (e) => {
-          if (reducedMotion.matches) return;
-          const r = dialog.getBoundingClientRect();
-          dialog.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
-          dialog.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
-        });
+    function syncViewerVariant(resetScroll = false) {
+      if (dialog!.dataset.cvStep !== "viewer") return;
+      const useMobileReader = mobileViewerQuery.matches;
+      mobileReader!.hidden = !useMobileReader;
+      desktopViewer!.hidden = useMobileReader;
+      if (useMobileReader) {
+        if (resetScroll) mobileReader!.scrollTop = 0;
+      } else {
+        ensureDesktopPdfMounted();
       }
+    }
 
-      /* ---------- Light-dismiss fallback where <dialog closedby="any"> is unsupported ---------- */
-      if (!("closedBy" in HTMLDialogElement.prototype)) {
-        const isOutside = (e: PointerEvent) => {
-          const r = dialog.getBoundingClientRect();
-          return (
-            e.clientX < r.left ||
-            e.clientX > r.right ||
-            e.clientY < r.top ||
-            e.clientY > r.bottom
-          );
-        };
-        let pressedOutside = false;
-        dialog.addEventListener("pointerdown", (e) => {
-          pressedOutside = e.target === dialog && isOutside(e);
-        });
-        dialog.addEventListener("pointerup", (e) => {
-          if (pressedOutside && e.target === dialog && isOutside(e)) {
-            dialog.close();
-          }
-          pressedOutside = false;
-        });
+    function setStep(step: "gate" | "viewer") {
+      dialog!.dataset.cvStep = step;
+      const isViewer = step === "viewer";
+      gateEl!.hidden = isViewer;
+      viewerShell!.hidden = !isViewer;
+      if (viewerDownloadLink) {
+        viewerDownloadLink.hidden = !isViewer;
       }
-
-      /* ---------- Generate fresh math challenge ---------- */
-      function generateChallenge() {
-        const a = Math.floor(Math.random() * 8) + 2; // 2..9
-        const b = Math.floor(Math.random() * 8) + 2; // 2..9
-        expectedAnswer = a + b;
-        mathEl!.textContent = `${a} + ${b}`;
-        captchaInput!.value = "";
-        captchaInput!.setCustomValidity("");
-        setFieldError(captchaInput!, false);
-      }
-
-      /* ---------- Accessible validation state + aria-describedby linking ---------- */
-      function linkError(input: HTMLInputElement, shown: boolean) {
-        const errorId = input.dataset.error;
-        if (!errorId) return;
-        const ids = (input.getAttribute("aria-describedby") || "")
-          .split(/\s+/)
-          .filter((id) => id && id !== errorId);
-        if (shown) ids.push(errorId);
-        if (ids.length) input.setAttribute("aria-describedby", ids.join(" "));
-        else input.removeAttribute("aria-describedby");
-      }
-
-      function setFieldError(input: HTMLInputElement, invalid: boolean, announce = false) {
-        input.classList.toggle("is-invalid", invalid);
-        input.setAttribute("aria-invalid", invalid ? "true" : "false");
-        linkError(input, invalid);
-
-        if (invalid && announce && input.dataset.error) {
-          const errNode = document.getElementById(input.dataset.error);
-          if (errNode) {
-            window.clearTimeout(announceTimer);
-            announcer!.textContent = "";
-            announceTimer = window.setTimeout(() => {
-              announcer!.textContent = errNode.textContent?.trim() || "";
-            }, 400);
-          }
+      if (isViewer) {
+        syncViewerVariant(true);
+        if (mobileViewerQuery.matches) {
+          mobileReader!.focus();
+        } else {
+          viewerDownloadLink?.focus();
         }
       }
+    }
 
-      function validateEmailField(announce = false): boolean {
-        const val = emailInput!.value.trim();
-        if (!val) {
-          setFieldError(emailInput!, false);
-          return true;
-        }
-        // Standard HTML5 validity + basic domain dot check
-        const valid = emailInput!.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-        setFieldError(emailInput!, !valid, announce);
-        return valid;
-      }
+    mobileViewerQuery.addEventListener("change", () => syncViewerVariant(false));
 
-      function validateCaptchaField(announce = false): boolean {
-        const raw = captchaInput!.value.trim();
-        const parsed = Number.parseInt(raw, 10);
-        const valid = raw.length > 0 && Number.isFinite(parsed) && parsed === expectedAnswer;
-        captchaInput!.setCustomValidity(
-          valid ? "" : captchaInput!.dataset.errorMsg || "Invalid answer"
-        );
-        setFieldError(captchaInput!, !valid, announce);
-        return valid;
-      }
-
-      /* Validate on blur (if interacted), clear error immediately on input */
-      emailInput.addEventListener("blur", () => {
-        if (emailInput.value.trim().length > 0) validateEmailField(true);
-      });
-      emailInput.addEventListener("input", () => {
-        if (emailInput.getAttribute("aria-invalid") === "true") {
-          validateEmailField(false);
-        }
-      });
-
-      captchaInput.addEventListener("blur", () => {
-        if (captchaInput.value.trim().length > 0) validateCaptchaField(true);
-      });
-      captchaInput.addEventListener("input", () => {
-        if (captchaInput.getAttribute("aria-invalid") === "true") {
-          validateCaptchaField(false);
-        }
-      });
-
-      refreshBtn?.addEventListener("click", () => {
-        generateChallenge();
-        captchaInput.focus();
-      });
-
-      /* ---------- Open / Close ---------- */
-      openBtn.addEventListener("click", () => {
-        generateChallenge();
-        statusEl.hidden = true;
-        statusEl.textContent = "";
-        submitBtn.disabled = false;
-        const labelSpan = submitBtn.querySelector("span");
-        if (labelSpan && submitBtn.dataset.labelDefault) {
-          labelSpan.textContent = submitBtn.dataset.labelDefault;
-        }
-        openedAt = performance.now();
-        dialog.showModal();
-      });
-
-      closeBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          dialog.close("cancel");
-        });
-      });
-
-      dialog.addEventListener("close", () => {
-        dialog.returnValue = "";
-      });
-
-      /* ---------- Submit: Bot checks -> optional webhook -> PDF download ---------- */
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        // 1. Honeypot & minimum interaction dwell check (< 500ms after opening = bot)
-        if (hpInput?.value || performance.now() - openedAt < 500) {
-          return;
-        }
-
-        // 2. Validate fields & route focus to first failing control
-        const emailOk = validateEmailField(false);
-        const captchaOk = validateCaptchaField(false);
-
-        if (!emailOk) {
-          emailInput.focus();
-          return;
-        }
-        if (!captchaOk) {
-          captchaInput.focus();
-          return;
-        }
-
-        // 3. Prevent double submit
-        submitBtn.disabled = true;
-        const labelSpan = submitBtn.querySelector("span");
-        if (labelSpan && submitBtn.dataset.labelBusy) {
-          labelSpan.textContent = submitBtn.dataset.labelBusy;
-        }
-
-        // 4. Optional webhook notification when visitor shares their email
-        const emailVal = emailInput.value.trim();
-        if (emailVal && webhookUrl) {
-          try {
-            await fetch(webhookUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify({
-                email: emailVal,
-                source: "about-cv-download",
-                lang: document.documentElement.lang || "en",
-                timestamp: new Date().toISOString(),
-              }),
-              keepalive: true,
-            });
-          } catch {
-            // Never block the user's CV download if the optional webhook is unreachable
-          }
-        }
-
-        // 5. Trigger PDF download
-        const link = document.createElement("a");
-        link.href = cvPath;
-        link.download = cvFilename;
-        link.rel = "noopener";
-        document.body.append(link);
-        link.click();
-        link.remove();
-
-        statusEl.textContent = statusEl.dataset.msgSuccess || "Download started!";
-        statusEl.hidden = false;
-
-        window.setTimeout(() => {
-          if (dialog.open) dialog.close("downloaded");
-        }, 1100);
+    /* ---------- Liquid glass pointer highlight ---------- */
+    if (canHover) {
+      dialog.addEventListener("pointermove", (e) => {
+        if (reducedMotion.matches) return;
+        const r = dialog.getBoundingClientRect();
+        dialog.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+        dialog.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
       });
     }
-  }
+
+    /* ---------- Light-dismiss fallback where <dialog closedby="any"> is unsupported ---------- */
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutside = (e: PointerEvent) => {
+        const r = dialog.getBoundingClientRect();
+        return (
+          e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom
+        );
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = e.target === dialog && isOutside(e);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && e.target === dialog && isOutside(e)) {
+          closeDialogSmoothly(dialog, "dismiss");
+        }
+        pressedOutside = false;
+      });
+    }
+
+    openBtn.addEventListener("click", () => {
+      dialog.removeAttribute("data-closing");
+      setStep("gate");
+      dialog.showModal();
+    });
+
+    showViewerBtn?.addEventListener("click", () => {
+      setStep("viewer");
+    });
+
+    gateDownloadLink?.addEventListener("click", () => {
+      window.setTimeout(() => {
+        if (dialog.open) closeDialogSmoothly(dialog, "downloaded");
+      }, 300);
+    });
+
+    closeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        closeDialogSmoothly(dialog, "close");
+      });
+    });
+
+    dialog.addEventListener("cancel", (e) => {
+      if (!supportsTopLayerExit()) {
+        e.preventDefault();
+        closeDialogSmoothly(dialog, "cancel");
+      }
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.removeAttribute("data-closing");
+      dialog.returnValue = "";
+      setStep("gate");
+    });
+  });
 </script>
 
 <style>
   .cv-download-root {
-    padding-top: 0.35rem;
+    display: inline-flex;
   }
 
   .cv-trigger-btn {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
     min-block-size: 44px;
-    padding: 0.6rem 1.25rem;
+    padding: 0.7rem 1.35rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
-    background-color: color-mix(in oklab, var(--color-surface) 38%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-accent) 48%, var(--color-border));
+    background-color: color-mix(in oklab, var(--color-surface) 46%, transparent);
     background-image: radial-gradient(
       120% 90% at 50% 0%,
       color-mix(in oklab, var(--glass-highlight) 65%, transparent),
@@ -522,10 +560,12 @@ const copy =
     color: var(--color-ink);
     font-size: var(--text-body-sm);
     font-weight: 700;
+    line-height: 1.2;
     transition:
       background-color 180ms ease,
       border-color 180ms ease,
       color 180ms ease,
+      transform 180ms ease,
       box-shadow 180ms ease;
   }
 
@@ -533,30 +573,33 @@ const copy =
     background-color: var(--color-accent);
     border-color: var(--color-accent);
     color: #fff;
+    transform: translateY(-1px);
   }
 
   .cv-trigger-btn:focus-visible,
-  .cv-close-btn:focus-visible,
-  .cv-refresh-btn:focus-visible,
+  .cv-icon-close-btn:focus-visible,
+  .cv-choice-card:focus-visible,
   .cv-cancel-btn:focus-visible,
-  .cv-submit-btn:focus-visible,
-  .cv-input:focus-visible {
+  .cv-download-btn:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  /* Native modal dialog + overscroll containment (Modern Web Guidance) */
+  /* Native modal dialog pinned to viewport center (position: fixed + inset: 0 + margin: auto) */
   .cv-dialog {
     --mx: 50%;
     --my: 0px;
-    position: relative;
-    width: min(calc(100dvw - 2rem), 27rem);
-    max-block-size: calc(100dvh - 2rem);
+    position: fixed;
+    inset: 0;
     margin: auto;
-    padding: 1.5rem;
+    inline-size: min(calc(100dvw - 1.25rem), 30rem);
+    block-size: fit-content;
+    max-inline-size: calc(100dvw - 1.25rem);
+    max-block-size: calc(100dvh - 1.5rem);
+    padding: 1.15rem;
     border-radius: var(--radius-card);
     color: var(--color-ink);
-    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
+    background-color: color-mix(in oklab, var(--color-surface) 92%, transparent);
     background-image: radial-gradient(
       130% 85% at 50% 0%,
       color-mix(in oklab, var(--glass-highlight) 70%, transparent),
@@ -567,13 +610,63 @@ const copy =
     border: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
     box-shadow:
       inset 0 1px 0 var(--glass-rim),
-      0 24px 56px -14px var(--glass-shadow);
+      0 28px 64px -16px var(--glass-shadow);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  /* Full-height mobile viewport sheet when viewing CV on small screens */
+  .cv-dialog[data-cv-step="viewer"] {
+    inline-size: calc(100dvw - 1rem);
+    block-size: calc(100dvh - 1.25rem);
+    max-inline-size: calc(100dvw - 1rem);
+    max-block-size: calc(100dvh - 1.25rem);
+    padding: 0.9rem;
+  }
+
+  @media (min-width: 640px) {
+    .cv-dialog {
+      padding: 1.4rem 1.5rem;
+    }
+
+    .cv-dialog[data-cv-step="viewer"] {
+      inline-size: min(calc(100dvw - 3rem), 58rem);
+      block-size: min(calc(100dvh - 3rem), 54rem);
+      max-inline-size: calc(100dvw - 3rem);
+      max-block-size: calc(100dvh - 3rem);
+      padding: 1.25rem 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cv-dialog {
+      transform: scale(0.97) translateY(8px);
+    }
   }
 
   .cv-dialog[open] {
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
+    gap: 0.85rem;
+  }
+
+  .cv-dialog[open]:where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(1) translateY(0);
+
+      @starting-style {
+        transform: scale(0.97) translateY(8px);
+      }
+    }
   }
 
   .cv-dialog:modal {
@@ -583,9 +676,36 @@ const copy =
   .cv-dialog::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background-color: rgb(14 6 3 / 0.58);
-    -webkit-backdrop-filter: blur(5px);
-    backdrop-filter: blur(5px);
+    background-color: rgb(14 6 3 / 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .cv-dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgb(14 6 3 / 0.62);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+
+    @starting-style {
+      background-color: rgb(14 6 3 / 0);
+      -webkit-backdrop-filter: blur(0px);
+      backdrop-filter: blur(0px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cv-dialog,
+    .cv-dialog::backdrop {
+      transition-duration: 0.1s;
+    }
+    .cv-trigger-btn:hover,
+    .cv-choice-card:hover {
+      transform: none;
+    }
   }
 
   .cv-dialog::before {
@@ -595,7 +715,7 @@ const copy =
     border-radius: inherit;
     pointer-events: none;
     background: radial-gradient(
-      240px circle at var(--mx) var(--my),
+      260px circle at var(--mx) var(--my),
       var(--glass-highlight),
       transparent 70%
     );
@@ -605,27 +725,6 @@ const copy =
 
   .cv-dialog:hover::before {
     opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .cv-dialog[open] {
-      opacity: 1;
-      translate: 0 0;
-      transition:
-        opacity 180ms ease-out,
-        translate 180ms ease-out,
-        display 180ms,
-        overlay 180ms;
-
-      @starting-style {
-        opacity: 0;
-        translate: 0 12px;
-      }
-    }
-
-    [data-cv-dialog][open] {
-      transition-behavior: allow-discrete;
-    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -639,17 +738,29 @@ const copy =
     .cv-dialog::before {
       display: none;
     }
-    .cv-dialog::backdrop {
+    .cv-dialog::backdrop,
+    .cv-dialog[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgb(14 6 3 / 0.78);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
   }
 
   .cv-dialog-header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .cv-dialog-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
   }
 
   .cv-dialog-title {
@@ -657,240 +768,460 @@ const copy =
     font-family: var(--font-display);
     font-size: var(--text-subheading);
     font-weight: 400;
-    line-height: 1.2;
+    line-height: 1.15;
     letter-spacing: -0.01em;
     color: var(--color-ink);
   }
 
-  .cv-close-btn {
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    min-inline-size: 36px;
-    min-block-size: 36px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--color-muted);
-    transition:
-      color 160ms ease,
-      background-color 160ms ease;
-  }
-
-  .cv-close-btn:hover {
-    color: var(--color-ink);
-    background: color-mix(in oklab, var(--color-ink) 8%, transparent);
-  }
-
-  .cv-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
-  }
-
-  /* Honeypot hidden off-screen */
-  .cv-hp {
-    position: absolute;
-    clip-path: inset(50%);
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    border: 0;
-    white-space: nowrap;
-  }
-
-  .cv-field {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-  }
-
-  .cv-challenge-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .cv-label {
-    font-size: var(--text-body-sm);
-    font-weight: 700;
-    color: var(--color-ink);
-  }
-
-  .cv-math-expr {
-    display: inline-block;
-    padding: 0.1rem 0.45rem;
-    border-radius: 6px;
-    background: var(--color-accent-soft);
-    color: var(--color-accent-ink);
+  .cv-dialog-subtitle {
+    margin: 0;
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-size: var(--text-caption);
+    color: var(--color-muted);
   }
 
-  .cv-refresh-btn {
+  .cv-icon-close-btn {
     cursor: pointer;
     display: grid;
     place-items: center;
-    min-inline-size: 32px;
-    min-block-size: 32px;
+    min-inline-size: 38px;
+    min-block-size: 38px;
     border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
     background: color-mix(in oklab, var(--color-surface) 55%, transparent);
     color: var(--color-muted);
     transition:
       color 160ms ease,
-      border-color 160ms ease;
+      border-color 160ms ease,
+      background-color 160ms ease;
   }
 
-  .cv-refresh-btn:hover {
+  .cv-icon-close-btn:hover {
     color: var(--color-ink);
     border-color: color-mix(in oklab, var(--color-ink) 28%, transparent);
+    background: color-mix(in oklab, var(--color-ink) 8%, transparent);
   }
 
-  .cv-hint {
-    font-size: var(--text-caption);
-    line-height: 1.4;
+  /* Gate step */
+  .cv-gate {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .cv-gate[hidden],
+  .cv-viewer-shell[hidden],
+  .cv-mobile-reader[hidden],
+  .cv-desktop-viewer[hidden],
+  .cv-download-btn[hidden] {
+    display: none !important;
+  }
+
+  .cv-gate-prompt {
+    margin: 0;
+    font-size: var(--text-body-sm);
     color: var(--color-muted);
   }
 
-  .cv-input {
+  .cv-gate-choices {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 520px) {
+    .cv-gate-choices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .cv-choice-card {
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
     font: inherit;
-    font-size: max(1rem, 1em);
-    min-block-size: 48px;
-    padding: 0.65rem 0.85rem;
-    border-radius: var(--radius-lg);
-    border: 1px solid color-mix(in oklab, var(--color-ink) 22%, var(--color-border));
-    background: color-mix(in oklab, var(--color-paper) 75%, var(--color-surface));
-    color: var(--color-ink);
-    box-sizing: border-box;
-    transition: border-color 160ms ease;
-  }
-
-  .cv-input::placeholder {
-    color: color-mix(in oklab, var(--color-muted) 75%, transparent);
-  }
-
-  .cv-input-short {
-    max-inline-size: 8.5rem;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .cv-input:is(:user-invalid, .is-invalid) {
-    border-color: var(--color-crimson);
-  }
-
-  .cv-error-msg {
-    display: none;
+    display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 0.35rem;
-    margin-top: 0.15rem;
-    font-size: var(--text-caption);
-    font-weight: 600;
-    color: var(--color-crimson);
-  }
-
-  .cv-input.is-invalid + .cv-error-msg {
-    display: flex;
-  }
-
-  .cv-status {
-    margin: 0;
-    padding: 0.55rem 0.75rem;
+    gap: 0.75rem;
+    padding: 1rem 1.05rem;
     border-radius: var(--radius-lg);
-    background: color-mix(in oklab, var(--color-pulse-green) 16%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-pulse-green) 40%, transparent);
-    font-size: var(--text-caption);
-    font-weight: 600;
+    border: 1px solid var(--color-border);
+    background: color-mix(in oklab, var(--color-paper) 65%, var(--color-surface));
+    color: var(--color-ink);
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .cv-choice-card:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+  }
+
+  .cv-choice-card--accent {
+    border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+    background: color-mix(in oklab, var(--color-accent) 10%, var(--color-surface));
+  }
+
+  .cv-choice-card--accent:hover {
+    border-color: var(--color-accent);
+    background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
+  }
+
+  .cv-choice-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+    color: var(--color-accent);
+  }
+
+  .cv-choice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .cv-choice-title {
+    font-size: var(--text-body-sm);
+    font-weight: 700;
     color: var(--color-ink);
   }
 
-  .cv-status[hidden] {
-    display: none;
+  .cv-choice-hint {
+    font-size: var(--text-caption);
+    line-height: 1.35;
+    color: var(--color-muted);
   }
 
-  .cv-actions {
+  /* Viewer shell */
+  .cv-viewer-shell {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    background: var(--color-paper);
+    overflow: hidden;
     display: flex;
+  }
+
+  /* Mobile reflowed CV reader */
+  .cv-mobile-reader {
+    flex: 1 1 auto;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 1.1rem 1rem 1.35rem;
+    background: var(--color-paper);
+  }
+
+  .cv-mobile-reader:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 480px) {
+    .cv-mobile-reader {
+      padding: 1.35rem 1.5rem 1.6rem;
+    }
+  }
+
+  .cv-doc {
+    max-inline-size: 42rem;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    color: var(--color-ink);
+  }
+
+  .cv-doc-header {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .cv-doc-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.65rem, 6vw, 2.1rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .cv-doc-headline {
+    margin: 0.1rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--color-ink);
+  }
+
+  .cv-doc-location {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .cv-doc-contacts {
+    list-style: none;
+    margin: 0.45rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .cv-doc-contacts a {
+    color: var(--color-accent-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
+    text-underline-offset: 3px;
+    word-break: break-word;
+  }
+
+  .cv-doc-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .cv-doc-section-title {
+    margin: 0;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-accent) 35%, var(--color-border));
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-accent-ink);
+  }
+
+  .cv-doc-p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  }
+
+  .cv-doc-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    list-style: disc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+  }
+
+  .cv-doc-strong {
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .cv-doc-jobs {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+
+  .cv-doc-job {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .cv-doc-job-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .cv-doc-job-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--color-ink);
+  }
+
+  .cv-doc-sep {
+    color: var(--color-accent);
+  }
+
+  .cv-doc-company {
+    font-weight: 600;
+    color: color-mix(in srgb, var(--color-ink) 85%, transparent);
+  }
+
+  .cv-doc-period {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+
+  .cv-doc-edu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+  }
+
+  .cv-doc-edu-list li {
+    display: grid;
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  .cv-doc-year {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-accent-ink);
+  }
+
+  /* Desktop PDF viewer */
+  .cv-desktop-viewer {
+    flex: 1 1 auto;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    display: flex;
+  }
+
+  .cv-desktop-viewer :global(.cv-viewer) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    background: #fff;
+  }
+
+  .cv-desktop-viewer :global(.cv-viewer-fallback) {
+    margin: auto;
+    max-inline-size: 30rem;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    color: var(--color-ink);
+  }
+
+  .cv-desktop-viewer :global(.cv-fallback-text) {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+
+  .cv-desktop-viewer :global(.cv-fallback-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .cv-dialog-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.6rem;
-    padding-top: 0.25rem;
+    gap: 0.65rem;
+    flex-shrink: 0;
   }
 
-  .cv-cancel-btn {
+  :is(.cv-cancel-btn, .cv-desktop-viewer :global(.cv-cancel-btn)) {
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
     min-block-size: 44px;
-    padding: 0.55rem 1rem;
+    padding: 0.55rem 1.15rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 18%, transparent);
     background: transparent;
     color: var(--color-muted);
     font-size: var(--text-body-sm);
     font-weight: 600;
+    text-decoration: none;
     transition:
       color 160ms ease,
-      border-color 160ms ease;
+      border-color 160ms ease,
+      background-color 160ms ease;
   }
 
-  .cv-cancel-btn:hover {
+  :is(.cv-cancel-btn, .cv-desktop-viewer :global(.cv-cancel-btn)):hover {
     color: var(--color-ink);
-    border-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+    border-color: color-mix(in oklab, var(--color-ink) 32%, transparent);
+    background: color-mix(in oklab, var(--color-ink) 5%, transparent);
   }
 
-  .cv-submit-btn {
+  :is(.cv-download-btn, .cv-desktop-viewer :global(.cv-download-btn)) {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    justify-content: center;
+    gap: 0.5rem;
     min-block-size: 44px;
-    padding: 0.6rem 1.25rem;
+    padding: 0.6rem 1.3rem;
     border-radius: 999px;
-    border: 0;
+    border: 1px solid var(--color-accent);
     background: var(--color-accent);
     color: #fff;
     font-size: var(--text-body-sm);
     font-weight: 700;
-    transition: opacity 160ms ease;
+    text-decoration: none;
+    transition: opacity 160ms ease, transform 160ms ease;
   }
 
-  .cv-submit-btn:hover:not(:disabled) {
+  :is(.cv-download-btn, .cv-desktop-viewer :global(.cv-download-btn)):hover {
     opacity: 0.92;
-  }
-
-  .cv-submit-btn:disabled {
-    opacity: 0.65;
-    cursor: wait;
   }
 
   @media (pointer: coarse) {
     .cv-trigger-btn,
     .cv-cancel-btn,
-    .cv-submit-btn {
+    .cv-download-btn {
       min-block-size: 48px;
     }
-    .cv-input {
-      min-block-size: 52px;
-    }
-    .cv-close-btn,
-    .cv-refresh-btn {
+    .cv-icon-close-btn {
       min-inline-size: 44px;
       min-block-size: 44px;
     }
-  }
-
-  .visually-hidden:where(:not(:focus-within, :active)) {
-    position: absolute !important;
-    clip-path: inset(50%) !important;
-    overflow: hidden !important;
-    width: 1px !important;
-    height: 1px !important;
-    margin: -1px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    white-space: nowrap !important;
   }
 </style>

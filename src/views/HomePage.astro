@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Hero from "../components/Hero.astro";
 import ProjectsReveal from "../components/ProjectsReveal.astro";
 import ServicesSection from "../components/ServicesSection.astro";
+import AboutSection from "../components/AboutSection.astro";
 import TestimonialsSection from "../components/TestimonialsSection.astro";
 import ListeningSection from "../components/ListeningSection.astro";
 import { getLangFromUrl, heroTitleWords, useTranslations } from "../i18n/ui";
@@ -30,15 +31,16 @@ const SHOW_TESTIMONIALS = false;
         links={[
           { label: t("hero.link.services"), href: "#services" },
           { label: t("hero.link.work"), href: "#work" },
+          { label: t("hero.link.about"), href: "#about" },
           ...(SHOW_TESTIMONIALS
             ? [{ label: t("hero.link.testimonials"), href: "#testimonials" }]
             : []),
-          { label: t("hero.link.listening"), href: "#listening" },
         ]}
       />
     </ProjectsReveal>
 
     <ServicesSection />
+    <AboutSection />
     {SHOW_TESTIMONIALS && <TestimonialsSection />}
     <ListeningSection />
   </main>

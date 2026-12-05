@@ -224,12 +224,13 @@ const projects = getProjects(lang);
     }
 
     function syncMediaPlayback() {
+      const useTileMedia = enhanced && !domUnpinned;
       cells.forEach((_, i) => {
         const isHovered = hoveredIndex === i;
         const isFocused = focusedIndex === i && !reducedMotionQuery.matches;
         const shouldPlay = sceneVisible && (playAll || isHovered || isFocused);
-        setMediaPlaying(slotMedia[i], !enhanced && shouldPlay);
-        setMediaPlaying(tileMedia[i], enhanced && shouldPlay);
+        setMediaPlaying(slotMedia[i], !useTileMedia && shouldPlay);
+        setMediaPlaying(tileMedia[i], useTileMedia && shouldPlay);
       });
 
       if (toggleBtn) {
@@ -294,9 +295,16 @@ const projects = getProjects(lang);
     }
 
     let enhanced = false;
+    let settled = false;
+    let domUnpinned = false;
+    let lastScrollY = window.scrollY;
+    let settleIdleTimer = 0;
+    let isAdjustingScroll = false;
     let fromRects: Rect[] = [];
     let toRects: Rect[] = [];
     let raf = 0;
+
+    const gridLayer = scene.querySelector<HTMLElement>("[data-grid-layer]")!;
 
     const clamp = (v: number, min: number, max: number) =>
       Math.min(max, Math.max(min, v));
@@ -328,7 +336,7 @@ const projects = getProjects(lang);
     }
 
     function measure() {
-      if (!enhanced) return;
+      if (!enhanced || domUnpinned) return;
       const stageRect = stage.getBoundingClientRect();
       const sw = stageRect.width;
       const sh = stageRect.height;
@@ -365,13 +373,74 @@ const projects = getProjects(lang);
       });
     }
 
+    function commitSettle() {
+      if (!settled || domUnpinned || !enhanced) return;
+      if (settleIdleTimer) {
+        window.clearTimeout(settleIdleTimer);
+        settleIdleTimer = 0;
+      }
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+
+      const beforeTop = gridLayer.getBoundingClientRect().top;
+
+      domUnpinned = true;
+      scene!.classList.remove("is-enhanced");
+      scene!.classList.add("is-settled");
+      clearInlineStyles();
+
+      tileMedia.forEach((tm, i) => {
+        const sm = slotMedia[i];
+        if (
+          tm instanceof HTMLVideoElement &&
+          sm instanceof HTMLVideoElement &&
+          tm.currentTime > 0
+        ) {
+          try {
+            sm.currentTime = tm.currentTime;
+          } catch {}
+        }
+      });
+      syncMediaPlayback();
+
+      const afterTop = gridLayer.getBoundingClientRect().top;
+      const diff = afterTop - beforeTop;
+      if (Math.abs(diff) > 0.5) {
+        isAdjustingScroll = true;
+        window.scrollTo({ top: window.scrollY + diff, behavior: "instant" });
+        requestAnimationFrame(() => {
+          lastScrollY = window.scrollY;
+          isAdjustingScroll = false;
+        });
+      } else {
+        lastScrollY = window.scrollY;
+      }
+    }
+
+    function scheduleCommitSettle() {
+      if (!settled || domUnpinned) return;
+      if (settleIdleTimer) window.clearTimeout(settleIdleTimer);
+      settleIdleTimer = window.setTimeout(() => {
+        settleIdleTimer = 0;
+        commitSettle();
+      }, 140);
+    }
+
     function render() {
       raf = 0;
-      if (!enhanced || !fromRects.length || !toRects.length) return;
+      if (!enhanced || domUnpinned || !fromRects.length || !toRects.length) return;
 
       const sceneRect = scene.getBoundingClientRect();
       const scrollable = Math.max(1, sceneRect.height - window.innerHeight);
-      const p = clamp(-sceneRect.top / scrollable, 0, 1);
+      const rawP = clamp(-sceneRect.top / scrollable, 0, 1);
+
+      // Lock permanently once all 6 cards land in the 3x2 grid (p >= 0.90)
+      if (rawP >= 0.9) {
+        settled = true;
+      }
+      const p = settled ? 1 : rawP;
 
       // Hero fades out and lifts slightly during early scroll
       const heroProgress = clamp(p / 0.35, 0, 1);
@@ -429,17 +498,41 @@ const projects = getProjects(lang);
           textEl.style.pointerEvents = textOpacity > 0.2 ? "auto" : "none";
         }
       });
+
+      if (settled && !domUnpinned) {
+        scheduleCommitSettle();
+      }
+    }
+
+    function onWindowScroll() {
+      if (!enhanced || domUnpinned) return;
+      const currentY = window.scrollY;
+      const scrollingUp = !isAdjustingScroll && currentY < lastScrollY - 1;
+      lastScrollY = currentY;
+
+      if (settled) {
+        if (scrollingUp) {
+          commitSettle();
+        } else {
+          scheduleCommitSettle();
+        }
+        return;
+      }
+
+      if ((sceneVisible || scene.getBoundingClientRect().top < 0) && !raf) {
+        raf = requestAnimationFrame(render);
+      }
     }
 
     function scheduleRender() {
-      if (!enhanced || !sceneVisible || raf) return;
+      if (!enhanced || domUnpinned || !sceneVisible || raf) return;
       raf = requestAnimationFrame(render);
     }
 
     function syncMode() {
       const shouldEnhance = desktopQuery.matches && !reducedMotionQuery.matches;
       if (shouldEnhance === enhanced) {
-        if (enhanced) {
+        if (enhanced && !domUnpinned) {
           measure();
           render();
         }
@@ -447,16 +540,30 @@ const projects = getProjects(lang);
       }
 
       enhanced = shouldEnhance;
-      scene.classList.toggle("is-enhanced", enhanced);
 
       if (enhanced) {
-        measure();
-        render();
+        if (settled) {
+          domUnpinned = true;
+          scene.classList.remove("is-enhanced");
+          scene.classList.add("is-settled");
+          clearInlineStyles();
+        } else {
+          domUnpinned = false;
+          scene.classList.remove("is-settled");
+          scene.classList.add("is-enhanced");
+          measure();
+          render();
+        }
       } else {
+        if (settleIdleTimer) {
+          window.clearTimeout(settleIdleTimer);
+          settleIdleTimer = 0;
+        }
         if (raf) {
           cancelAnimationFrame(raf);
           raf = 0;
         }
+        scene.classList.remove("is-enhanced", "is-settled");
         clearInlineStyles();
       }
       syncMediaPlayback();
@@ -464,22 +571,32 @@ const projects = getProjects(lang);
 
     const io = new IntersectionObserver(
       (entries) => {
-        sceneVisible = entries[0]?.isIntersecting ?? true;
+        const entry = entries[0];
+        sceneVisible = entry?.isIntersecting ?? true;
         syncMediaPlayback();
-        if (sceneVisible && enhanced) scheduleRender();
+        if (enhanced && !domUnpinned && (sceneVisible || (entry && entry.boundingClientRect.top < 0))) {
+          if (!raf) raf = requestAnimationFrame(render);
+        }
       },
       { rootMargin: "150px 0px" }
     );
     io.observe(scene);
 
     const ro = new ResizeObserver(() => {
-      if (!enhanced) return;
+      if (!enhanced || domUnpinned) return;
       measure();
       render();
     });
     ro.observe(stage);
 
-    window.addEventListener("scroll", scheduleRender, { passive: true });
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
+    window.addEventListener(
+      "scrollend",
+      () => {
+        if (settled && !domUnpinned) commitSettle();
+      },
+      { passive: true }
+    );
     desktopQuery.addEventListener("change", syncMode);
     reducedMotionQuery.addEventListener("change", () => {
       if (reducedMotionQuery.matches) playAll = false;
@@ -489,7 +606,7 @@ const projects = getProjects(lang);
     syncMode();
     syncMediaPlayback();
     document.fonts?.ready.then(() => {
-      if (enhanced) {
+      if (enhanced && !domUnpinned) {
         measure();
         render();
       }
@@ -930,6 +1047,43 @@ const projects = getProjects(lang);
         sepia(calc(var(--tint, 0) * 0.18))
         contrast(calc(1 - var(--tint, 0) * 0.1))
         brightness(calc(1 - var(--tint, 0) * 0.04));
+    }
+    /* Settled unpinned desktop layout after initial downward reveal completes */
+    .projects-scene.is-settled {
+      height: auto;
+    }
+
+    .projects-scene.is-settled .projects-anchor {
+      position: absolute;
+      top: 100svh;
+      left: 0;
+      right: 0;
+      height: 0;
+      scroll-margin-top: 0;
+      pointer-events: none;
+    }
+
+    .projects-scene.is-settled .projects-stage {
+      position: relative;
+      height: auto;
+      overflow: visible;
+    }
+
+    .projects-scene.is-settled .hero-layer {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .projects-scene.is-settled .projects-grid-wrap {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      padding-top: 5.5rem;
+      padding-bottom: 2.5rem;
     }
   }
 </style>

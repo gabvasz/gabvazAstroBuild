@@ -6,7 +6,7 @@ import { getLangFromUrl, useTranslations } from "../i18n/ui";
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const { albums, username, profileUrl, status } = await fetchListenBrainzTopAlbums({
+const { albums, username, status } = await fetchListenBrainzTopAlbums({
   limit: 5,
   allowServerOembed: true,
 });
@@ -38,14 +38,17 @@ const statusMessage =
 >
   <div class="listening-inner">
     <header class="listening-header">
-      <div>
+      <div class="listening-copy">
         <p class="listening-kicker">{t("listening.kicker")}</p>
         <h2 id="listening-heading">{t("listening.heading")}</h2>
-        <p class="listening-subtitle">{t("listening.subtitle")}</p>
+        <div class="listening-intro">
+          <p>{t("listening.intro1")}</p>
+          <p>{t("listening.intro2")}</p>
+        </div>
       </div>
 
       <a
-        href={profileUrl}
+        href="https://www.last.fm/user/gridsemmargem"
         target="_blank"
         rel="noopener noreferrer"
         class="listening-profile-link"
@@ -385,10 +388,19 @@ const statusMessage =
     margin: 0;
   }
 
-  .listening-subtitle {
-    margin: 0.5rem 0 0;
-    font-size: var(--text-body-sm);
+  .listening-intro {
+    margin-top: 1rem;
+    max-width: 62ch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
     color: var(--color-muted);
+  }
+
+  .listening-intro p {
+    margin: 0;
   }
 
   .listening-profile-link {

@@ -1,32 +1,459 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Container from "../components/Container.astro";
-import ItemCard from "../components/ItemCard.astro";
-import Notice from "../components/Notice.astro";
-import { getLangFromUrl, useTranslations } from "../i18n/ui";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+
+const socialLinks = [
+  {
+    id: "linkedin",
+    label: t("contact.linkedin"),
+    href: "https://www.linkedin.com/in/gabrielouvaz/",
+    external: true,
+  },
+  {
+    id: "whatsapp",
+    label: t("contact.whatsapp"),
+    href: "https://wa.me/5541992613270",
+    external: true,
+  },
+  {
+    id: "email",
+    label: t("contact.email"),
+    meta: "falacmg@gabvaz.com",
+    href: "mailto:falacmg@gabvaz.com",
+    external: false,
+  },
+] as const;
+
+const pageCards = [
+  {
+    num: "01",
+    title: t("contact.projectsCard.title"),
+    body: t("contact.projectsCard.body"),
+    cta: t("contact.projectsCard.cta"),
+    href: getLocalizedPath("/projects", lang),
+  },
+  {
+    num: "02",
+    title: t("contact.aboutCard.title"),
+    body: t("contact.aboutCard.body"),
+    cta: t("contact.aboutCard.cta"),
+    href: getLocalizedPath("/about", lang),
+  },
+];
 ---
 
-<Layout title={t("contact.title")} description={t("contact.lead")}>
-  <main>
-    <Container class="space-y-8 pt-28 pb-16">
-      <div class="space-y-3">
-        <h1>{t("contact.heading")}</h1>
-        <p class="max-w-[60ch] text-muted">{t("contact.lead")}</p>
-      </div>
+<Layout title={t("contact.title")} description={t("contact.description")}>
+  <main class="flex flex-1 flex-col justify-center">
+    <Container class="py-28 md:py-36">
+      <section class="contact-hero" aria-labelledby="contact-heading">
+        <div class="contact-title-col">
+          <h1 id="contact-heading" class="contact-heading">
+            {t("contact.heading")}
+          </h1>
+        </div>
 
-      <div class="grid gap-3.5 md:grid-cols-2">
-        <ItemCard title={t("contact.card1.title")} number="01">
-          {t("contact.card1.body")}
-        </ItemCard>
-        <ItemCard title={t("contact.card2.title")} number="02">
-          {t("contact.card2.body")}
-        </ItemCard>
-      </div>
+        <div class="contact-actions-col">
+          <ul class="contact-buttons">
+            {
+              socialLinks.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    target={item.external ? "_blank" : undefined}
+                    rel={item.external ? "noopener noreferrer" : undefined}
+                    class="contact-btn"
+                  >
+                    <span class="contact-btn-main">
+                      {item.id === "linkedin" && (
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          class="contact-btn-icon"
+                        >
+                          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                          <rect width="4" height="12" x="2" y="9" />
+                          <circle cx="4" cy="4" r="2" />
+                        </svg>
+                      )}
+                      {item.id === "whatsapp" && (
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          class="contact-btn-icon"
+                        >
+                          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                          <path d="M9.1 9.5a.6.6 0 0 1 .6-.5h.7a.6.6 0 0 1 .6.5l.4 1.3a.6.6 0 0 1-.2.6l-.6.6a6.5 6.5 0 0 0 2.4 2.4l.6-.6a.6.6 0 0 1 .6-.2l1.3.4a.6.6 0 0 1 .5.6v.7a.6.6 0 0 1-.5.6A7.5 7.5 0 0 1 9.1 9.5Z" />
+                        </svg>
+                      )}
+                      {item.id === "email" && (
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                          class="contact-btn-icon"
+                        >
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                      )}
+                      <span>{item.label}</span>
+                    </span>
 
-      <Notice>{t("contact.notice")}</Notice>
+                    <span class="contact-btn-end">
+                      {"meta" in item && item.meta && (
+                        <span class="contact-btn-meta">{item.meta}</span>
+                      )}
+                      <span class="contact-btn-arrow" aria-hidden="true">
+                        {item.external ? "↗" : "→"}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="contact-cv-wrap">
+            <a
+              href="/gabriel-vaz-cv.pdf"
+              download="Gabriel-Vaz-Freier-CV.pdf"
+              class="contact-cv-link"
+            >
+              <span aria-hidden="true">↓</span>
+              <span>{t("contact.cvDownload")}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="contact-explore" aria-label={t("contact.exploreLabel")}>
+        <div class="page-cards-grid">
+          {
+            pageCards.map((card) => (
+              <article class="page-card">
+                <div class="page-card-top">
+                  <h2 class="page-card-title">
+                    <a href={card.href} class="page-card-link">
+                      {card.title}
+                    </a>
+                  </h2>
+                  <span class="page-card-num" aria-hidden="true">
+                    {card.num}
+                  </span>
+                </div>
+
+                <p class="page-card-body">{card.body}</p>
+
+                <span class="page-card-cta" aria-hidden="true">
+                  <span>{card.cta}</span>
+                  <span class="page-card-arrow">→</span>
+                </span>
+              </article>
+            ))
+          }
+        </div>
+      </section>
     </Container>
   </main>
 </Layout>
+
+<style>
+  .contact-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+    align-items: center;
+  }
+
+  @media (min-width: 768px) {
+    .contact-hero {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr);
+      gap: clamp(2.5rem, 5vw, 4.5rem);
+    }
+  }
+
+  .contact-heading {
+    margin: 0;
+    font-size: clamp(2.75rem, 1.65rem + 4.2vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 400;
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+
+  .contact-actions-col {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .contact-buttons {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .contact-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-block-size: 50px;
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    box-shadow: inset 0 1px 0 var(--glass-rim);
+    color: var(--color-ink);
+    font-size: var(--text-body-sm);
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .contact-btn:hover {
+    border-color: var(--color-accent);
+    background-color: color-mix(in srgb, var(--color-surface) 92%, var(--color-accent) 8%);
+    transform: translateY(-1px);
+  }
+
+  .contact-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .contact-btn-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-inline-size: 0;
+  }
+
+  .contact-btn-icon {
+    flex-shrink: 0;
+    color: var(--color-accent);
+  }
+
+  .contact-btn-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  .contact-btn-meta {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-inline-size: 20ch;
+  }
+
+  @media (max-width: 379px) {
+    .contact-btn-meta {
+      display: none;
+    }
+  }
+
+  .contact-btn-arrow {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    transition:
+      color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .contact-btn:hover .contact-btn-arrow {
+    color: var(--color-accent);
+    transform: translateX(2px);
+  }
+
+  .contact-cv-wrap {
+    padding-inline-start: 0.35rem;
+  }
+
+  .contact-cv-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-block: 0.3rem;
+    font-size: var(--text-body-sm);
+    font-weight: 500;
+    color: var(--color-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 5px;
+    transition:
+      color 180ms ease,
+      text-decoration-color 180ms ease;
+  }
+
+  .contact-cv-link:hover,
+  .contact-cv-link:focus-visible {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-accent);
+  }
+
+  /* ---------- Bottom section: Projects & About cards ---------- */
+  .contact-explore {
+    margin-block-start: clamp(3.5rem, 6vw, 5rem);
+    padding-block-start: clamp(2.25rem, 4vw, 3.25rem);
+    border-block-start: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  }
+
+  .page-cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .page-cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  .page-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.5rem 1.625rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border);
+    background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .page-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .page-card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 1.35rem + 0.8vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .page-card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .page-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .page-card-link:focus-visible {
+    outline: none;
+  }
+
+  .page-card:has(.page-card-link:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .page-card:has(.page-card-link:hover) {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+  }
+
+  .page-card-num {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .page-card-body {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+
+  .page-card-cta {
+    margin-block-start: auto;
+    padding-block-start: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .page-card-arrow {
+    color: var(--color-accent);
+    transition: transform 180ms ease;
+  }
+
+  .page-card:has(.page-card-link:hover) .page-card-arrow {
+    transform: translateX(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-btn:hover,
+    .contact-btn:hover .contact-btn-arrow,
+    .page-card:has(.page-card-link:hover),
+    .page-card:has(.page-card-link:hover) .page-card-arrow {
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .contact-btn,
+    .page-card {
+      background-color: var(--color-surface);
+    }
+  }
+</style>

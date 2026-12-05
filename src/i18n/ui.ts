@@ -31,9 +31,9 @@ export const ui = {
     "hero.navLabel": "Page sections",
     "hero.link.services": "explore my services",
     "hero.link.work": "explore my selected works",
+    "hero.link.about": "about me",
     "hero.link.interests": "ramblings and interests",
     "hero.link.testimonials": "what clients say",
-    "hero.link.listening": "what i've been listening to",
 
     "services.heading": "services",
     "services.cta": "Let's talk",
@@ -51,17 +51,20 @@ export const ui = {
     "testimonials.kicker": "client feedback",
     "testimonials.regionLabel": "Client testimonials",
 
-    "listening.kicker": "last 7 days · listenbrainz",
+    "listening.kicker": "last 7 days · last.fm",
     "listening.heading": "what i've been listening to",
-    "listening.subtitle": "My 5 most played albums over the last 7 days.",
+    "listening.intro1":
+      "music plays a very important role in my life. the artists i like and the songs are a big part of who i am. music follows my thoughts, reflections, and sometimes even my mood for the day.",
+    "listening.intro2":
+      "and i thought it'd be a good icebreaker, so here are my top 5 most played albums from the last 7 days.",
     "listening.regionLabel": "Most played albums in the last 7 days",
-    "listening.profileLink": "View ListenBrainz profile",
+    "listening.profileLink": "View Last.fm profile",
     "listening.coverAlt": "Album cover for",
     "listening.by": "by",
     "listening.playSingular": "play",
     "listening.playPlural": "plays",
     "listening.empty": "No albums recorded in the last 7 days yet — play a track on Spotify to kick it off.",
-    "listening.unavailable": "Couldn't load recent albums from ListenBrainz right now.",
+    "listening.unavailable": "Couldn't load recent albums right now.",
     "listening.notFound":
       "ListenBrainz user not found — set PUBLIC_LISTENBRAINZ_USERNAME in gabVazAstro/.env to your ListenBrainz username.",
 
@@ -88,7 +91,10 @@ export const ui = {
     "home.status.info": "Draft",
 
     "about.title": "About | Gab Vaz",
+    "about.kicker": "behind the work",
     "about.heading": "about me",
+    "about.learnMore": "Learn more",
+    "about.photoAlt": "Portrait of Gabriel Vaz with the city skyline in the background",
     "about.lead":
       "Advertising grad turned designer who moved into tech — building fast, accessible websites optimized to rank.",
     "about.subtitle":
@@ -120,16 +126,22 @@ export const ui = {
     "projects.notice": "Project case studies will be added here soon.",
 
     "contact.title": "Contact | Gab Vaz",
-    "contact.heading": "contact",
-    "contact.lead":
-      "Placeholder page for project inquiries, availability, and direct contact channels.",
-    "contact.card1.title": "Project inquiries",
-    "contact.card1.body":
-      "Placeholder details for reaching out about new websites, audits, or ongoing support.",
-    "contact.card2.title": "Availability",
-    "contact.card2.body":
-      "Placeholder note with typical response times and preferred communication channels.",
-    "contact.notice": "Contact form or direct email/WhatsApp links can be added here.",
+    "contact.description":
+      "Get in touch with Gab Vaz via LinkedIn, WhatsApp, or email to talk about websites, WordPress, front-end development, or collaborations.",
+    "contact.heading": "hey, let's connect. send a pv",
+    "contact.linkedin": "LinkedIn",
+    "contact.whatsapp": "WhatsApp",
+    "contact.email": "Email",
+    "contact.cvDownload": "Download CV",
+    "contact.exploreLabel": "Explore more pages",
+    "contact.projectsCard.title": "Projects",
+    "contact.projectsCard.body":
+      "Selected client websites, custom WordPress implementations, and plugins.",
+    "contact.projectsCard.cta": "Explore projects",
+    "contact.aboutCard.title": "About",
+    "contact.aboutCard.body":
+      "Advertising grad turned designer who moved into tech — my background, skills, and timeline.",
+    "contact.aboutCard.cta": "More about me",
 
     "footer.label": "Footer navigation",
     "footer.note": "hey thanks for reaching this far. let's connect",
@@ -161,9 +173,9 @@ export const ui = {
     "hero.navLabel": "Seções da página",
     "hero.link.services": "explore meus serviços",
     "hero.link.work": "explore meus projetos selecionados",
+    "hero.link.about": "sobre mim",
     "hero.link.interests": "ideias e interesses",
     "hero.link.testimonials": "o que dizem os clientes",
-    "hero.link.listening": "o que tenho ouvido",
 
     "services.heading": "serviços",
     "services.cta": "Vamos conversar",
@@ -181,17 +193,20 @@ export const ui = {
     "testimonials.kicker": "o que dizem",
     "testimonials.regionLabel": "Depoimentos de clientes",
 
-    "listening.kicker": "últimos 7 dias · listenbrainz",
+    "listening.kicker": "últimos 7 dias · last.fm",
     "listening.heading": "o que tenho ouvido",
-    "listening.subtitle": "Meus 5 álbuns mais ouvidos nos últimos 7 dias.",
+    "listening.intro1":
+      "música tem um papel muito importante na minha vida. os artistas que gosto e as músicas são grande parte de quem eu sou. as músicas acompanham meus pensamentos, reflexões, e até, às vezes, meu humor no dia.",
+    "listening.intro2":
+      "e pensei que seria um bom quebra-gelo, então aqui estão meus top 5 álbuns mais ouvidos nos últimos 7 dias.",
     "listening.regionLabel": "Álbuns mais ouvidos nos últimos 7 dias",
-    "listening.profileLink": "Ver perfil no ListenBrainz",
+    "listening.profileLink": "Ver perfil no Last.fm",
     "listening.coverAlt": "Capa do álbum",
     "listening.by": "de",
     "listening.playSingular": "play",
     "listening.playPlural": "plays",
     "listening.empty": "Nenhum álbum registrado nos últimos 7 dias ainda — dê play no Spotify para começar.",
-    "listening.unavailable": "Não foi possível carregar os álbuns recentes do ListenBrainz agora.",
+    "listening.unavailable": "Não foi possível carregar os álbuns recentes agora.",
     "listening.notFound":
       "Usuário do ListenBrainz não encontrado — defina PUBLIC_LISTENBRAINZ_USERNAME em gabVazAstro/.env com seu usuário do ListenBrainz.",
 
@@ -219,7 +234,10 @@ export const ui = {
     "home.status.info": "Rascunho",
 
     "about.title": "Sobre | Gab Vaz",
+    "about.kicker": "quem está por trás",
     "about.heading": "sobre mim",
+    "about.learnMore": "Saiba mais",
+    "about.photoAlt": "Retrato de Gabriel Vaz com o horizonte da cidade ao fundo",
     "about.lead":
       "Publicitário que virou designer e migrou para tecnologia — entregando sites detalhados, rápidos, acessíveis e otimizados para ranquear.",
     "about.subtitle":
@@ -251,16 +269,22 @@ export const ui = {
     "projects.notice": "Os estudos de caso dos projetos serão adicionados aqui em breve.",
 
     "contact.title": "Contato | Gab Vaz",
-    "contact.heading": "contato",
-    "contact.lead":
-      "Página placeholder para solicitações de projetos, disponibilidade e canais de contato.",
-    "contact.card1.title": "Novos projetos",
-    "contact.card1.body":
-      "Informações placeholder para entrar em contato sobre novos sites, auditorias ou suporte contínuo.",
-    "contact.card2.title": "Disponibilidade",
-    "contact.card2.body":
-      "Nota placeholder com prazos médios de resposta e canais preferenciais de contato.",
-    "contact.notice": "Formulário de contato ou links diretos de e-mail/WhatsApp podem entrar aqui.",
+    "contact.description":
+      "Entre em contato com Gab Vaz pelo LinkedIn, WhatsApp ou e-mail para conversar sobre sites, WordPress, front-end ou parcerias.",
+    "contact.heading": "oi, vamos nos conectar. manda um pv",
+    "contact.linkedin": "LinkedIn",
+    "contact.whatsapp": "WhatsApp",
+    "contact.email": "E-mail",
+    "contact.cvDownload": "Baixar CV",
+    "contact.exploreLabel": "Explorar outras páginas",
+    "contact.projectsCard.title": "Projetos",
+    "contact.projectsCard.body":
+      "Sites selecionados para clientes, projetos WordPress sob medida e plugins.",
+    "contact.projectsCard.cta": "Ver projetos",
+    "contact.aboutCard.title": "Sobre",
+    "contact.aboutCard.body":
+      "Publicitário que virou designer e migrou para tecnologia — minha trajetória, skills e currículo.",
+    "contact.aboutCard.cta": "Sobre mim",
 
     "footer.label": "Navegação do rodapé",
     "footer.note": "obg por ler até o final... me add, fala cmg",

@@ -160,6 +160,7 @@ const totalLabel = String(services.length).padStart(2, "0");
   const scene = document.querySelector<HTMLElement>("[data-services-scene]");
   if (scene) {
     const services: ServiceItem[] = JSON.parse(scene.dataset.services || "[]");
+    const stage = scene.querySelector<HTMLElement>("[data-services-stage]");
     const canvas = scene.querySelector<HTMLCanvasElement>("[data-services-canvas]");
     const panelEl = scene.querySelector<HTMLElement>("[data-service-panel]");
     const indexEl = scene.querySelector<HTMLElement>("[data-service-index]");
@@ -632,6 +633,15 @@ const totalLabel = String(services.length).padStart(2, "0");
       let visible = true;
       let raf = 0;
       let progress = 0;
+      let settled = false;
+      let domUnpinned = false;
+      let settleIdleTimer = 0;
+      let lastScrollY = window.scrollY;
+      let isAdjustingScroll = false;
+      let settledMorphFrom = maxSteps;
+      let settledMorphTo = maxSteps;
+      let settledMorphStart = 0;
+      const SETTLED_MORPH_MS = 520;
       let snapTimer = 0;
       let isSnapping = false;
 
@@ -640,10 +650,65 @@ const totalLabel = String(services.length).padStart(2, "0");
       const easeInOutCubic = (t: number) =>
         t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+      function commitSettle() {
+        if (!settled || domUnpinned || mode !== "pinned" || !stage) return;
+        if (settleIdleTimer) {
+          window.clearTimeout(settleIdleTimer);
+          settleIdleTimer = 0;
+        }
+        cancelSnap();
+
+        const beforeTop = stage.getBoundingClientRect().top;
+
+        domUnpinned = true;
+        scene!.classList.remove("is-pinned");
+        scene!.classList.add("is-settled");
+        resizeCanvas();
+
+        const afterTop = stage.getBoundingClientRect().top;
+        const diff = afterTop - beforeTop;
+        if (Math.abs(diff) > 0.5) {
+          isAdjustingScroll = true;
+          window.scrollTo({ top: window.scrollY + diff, behavior: "instant" });
+          requestAnimationFrame(() => {
+            lastScrollY = window.scrollY;
+            isAdjustingScroll = false;
+          });
+        } else {
+          lastScrollY = window.scrollY;
+        }
+      }
+
+      function scheduleCommitSettle() {
+        if (!settled || domUnpinned) return;
+        if (settleIdleTimer) window.clearTimeout(settleIdleTimer);
+        settleIdleTimer = window.setTimeout(() => {
+          settleIdleTimer = 0;
+          commitSettle();
+        }, 140);
+      }
+
       function readScrollProgress() {
+        if (settled) return;
         const rect = scene!.getBoundingClientRect();
         const scrollable = Math.max(1, rect.height - window.innerHeight);
-        progress = clamp(-rect.top / scrollable, 0, 1);
+        const raw = clamp(-rect.top / scrollable, 0, 1);
+
+        if (raw >= 0.96) {
+          settled = true;
+          progress = 1;
+          settledMorphFrom = maxSteps;
+          settledMorphTo = maxSteps;
+          settledMorphStart = 0;
+          cancelSnap();
+          if (activeIndex !== maxSteps) {
+            setActiveService(maxSteps, true);
+          }
+          scheduleCommitSettle();
+          return;
+        }
+
+        progress = raw;
         const nextIdx = Math.round(progress * maxSteps);
         if (nextIdx !== activeIndex) {
           setActiveService(nextIdx, true);
@@ -667,7 +732,17 @@ const totalLabel = String(services.length).padStart(2, "0");
         if (!btn) return;
         if (focusTab) btn.focus();
         if (mode === "pinned") {
-          scrollToStep(idx);
+          if (settled) {
+            if (idx !== activeIndex) {
+              settledMorphFrom = activeIndex;
+              settledMorphTo = idx;
+              settledMorphStart = performance.now();
+              setActiveService(idx, true);
+              startLoop();
+            }
+          } else {
+            scrollToStep(idx);
+          }
         } else if (mode === "tabbed") {
           setActiveService(idx, false);
           btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
@@ -698,11 +773,11 @@ const totalLabel = String(services.length).padStart(2, "0");
       }
 
       function scheduleSnap() {
-        if (mode !== "pinned" || !visible || isSnapping) return;
+        if (mode !== "pinned" || settled || !visible || isSnapping) return;
         if (snapTimer) window.clearTimeout(snapTimer);
         snapTimer = window.setTimeout(() => {
           snapTimer = 0;
-          if (mode !== "pinned" || !visible) return;
+          if (mode !== "pinned" || settled || !visible) return;
           if (progress <= 0.005 || progress >= 0.995) return;
           const targetIdx = Math.round(progress * maxSteps);
           const rect = scene!.getBoundingClientRect();
@@ -752,10 +827,30 @@ const totalLabel = String(services.length).padStart(2, "0");
         const time = now * 0.0014;
         ctx.clearRect(0, 0, cw, ch);
 
-        const scaled = progress * maxSteps;
-        const fromIdx = Math.min(maxSteps, Math.floor(scaled));
-        const toIdx = Math.min(maxSteps, fromIdx + 1);
-        const frac = scaled - fromIdx;
+        let fromIdx: number;
+        let toIdx: number;
+        let frac: number;
+
+        if (settled) {
+          fromIdx = settledMorphFrom;
+          toIdx = settledMorphTo;
+          if (settledMorphStart > 0 && fromIdx !== toIdx) {
+            frac = clamp((now - settledMorphStart) / SETTLED_MORPH_MS, 0, 1);
+            if (frac >= 1) {
+              settledMorphFrom = toIdx;
+              settledMorphStart = 0;
+            }
+          } else {
+            fromIdx = activeIndex;
+            toIdx = activeIndex;
+            frac = 0;
+          }
+        } else {
+          const scaled = progress * maxSteps;
+          fromIdx = Math.min(maxSteps, Math.floor(scaled));
+          toIdx = Math.min(maxSteps, fromIdx + 1);
+          frac = scaled - fromIdx;
+        }
 
         const fromArr = shapes[fromIdx];
         const toArr = shapes[toIdx];
@@ -836,16 +931,26 @@ const totalLabel = String(services.length).padStart(2, "0");
             : "tabbed";
 
         mode = nextMode;
-        scene!.classList.toggle("is-pinned", mode === "pinned");
+        if (mode === "pinned" && settled) {
+          domUnpinned = true;
+        }
+        scene!.classList.toggle("is-pinned", mode === "pinned" && !domUnpinned);
+        scene!.classList.toggle("is-settled", mode === "pinned" && domUnpinned);
         scene!.classList.toggle("is-tabbed", mode === "tabbed");
 
         if (mode === "pinned") {
           ensureParticles(4200);
           resizeCanvas();
-          readScrollProgress();
+          if (!settled) {
+            readScrollProgress();
+          }
           setActiveService(activeIndex, false);
           startLoop();
         } else if (mode === "tabbed") {
+          if (settleIdleTimer) {
+            window.clearTimeout(settleIdleTimer);
+            settleIdleTimer = 0;
+          }
           stopLoop();
           cancelSnap();
           ensureParticles(1800);
@@ -853,6 +958,10 @@ const totalLabel = String(services.length).padStart(2, "0");
           setActiveService(activeIndex, false);
           renderStaticParticles();
         } else {
+          if (settleIdleTimer) {
+            window.clearTimeout(settleIdleTimer);
+            settleIdleTimer = 0;
+          }
           stopLoop();
           cancelSnap();
         }
@@ -867,9 +976,12 @@ const totalLabel = String(services.length).padStart(2, "0");
 
       const io = new IntersectionObserver(
         (entries) => {
-          visible = entries[0]?.isIntersecting ?? true;
-          if (visible && mode === "pinned") {
+          const entry = entries[0];
+          visible = entry?.isIntersecting ?? true;
+          if (mode === "pinned" && !settled && (visible || (entry && entry.boundingClientRect.top < 0))) {
             readScrollProgress();
+          }
+          if (visible && mode === "pinned") {
             startLoop();
           } else {
             stopLoop();
@@ -892,9 +1004,36 @@ const totalLabel = String(services.length).padStart(2, "0");
       window.addEventListener(
         "scroll",
         () => {
-          if (mode !== "pinned" || !visible) return;
+          if (mode !== "pinned") return;
+          const currentY = window.scrollY;
+          const scrollingUp = !isAdjustingScroll && currentY < lastScrollY - 1;
+          lastScrollY = currentY;
+
+          if (settled) {
+            if (!domUnpinned) {
+              if (scrollingUp) {
+                commitSettle();
+              } else {
+                scheduleCommitSettle();
+              }
+            }
+            return;
+          }
+
+          if (!visible && scene!.getBoundingClientRect().top >= 0) return;
           readScrollProgress();
-          scheduleSnap();
+          if (!settled && visible) {
+            scheduleSnap();
+          }
+        },
+        { passive: true }
+      );
+      window.addEventListener(
+        "scrollend",
+        () => {
+          if (mode === "pinned" && settled && !domUnpinned) {
+            commitSettle();
+          }
         },
         { passive: true }
       );
@@ -1269,13 +1408,17 @@ const totalLabel = String(services.length).padStart(2, "0");
     }
   }
 
-  /* Desktop pinned sticky scene (>= 1024px + motion allowed only): tighter 280svh */
+  /* Desktop pinned sticky scene (>= 1024px + motion allowed only): tighter 280svh on first pass, unpins once settled */
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
     .services-scene.is-pinned {
       height: 280svh;
     }
 
-    .services-scene.is-pinned .services-fallback {
+    .services-scene.is-settled {
+      height: auto;
+    }
+
+    .services-scene:is(.is-pinned, .is-settled) .services-fallback {
       display: none;
     }
 
@@ -1288,7 +1431,15 @@ const totalLabel = String(services.length).padStart(2, "0");
       overflow: hidden;
     }
 
-    .services-scene.is-pinned .services-inner {
+    .services-scene.is-settled .services-stage {
+      display: flex;
+      position: relative;
+      height: 100svh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .services-scene:is(.is-pinned, .is-settled) .services-inner {
       width: 100%;
       max-width: 1360px;
       height: 100%;
@@ -1301,14 +1452,14 @@ const totalLabel = String(services.length).padStart(2, "0");
       gap: 1.5rem;
     }
 
-    .services-scene.is-pinned .services-tabs {
+    .services-scene:is(.is-pinned, .is-settled) .services-tabs {
       justify-content: center;
       flex-wrap: wrap;
       overflow-x: visible;
       padding-bottom: 0;
     }
 
-    .services-scene.is-pinned .services-grid {
+    .services-scene:is(.is-pinned, .is-settled) .services-grid {
       width: 100%;
       flex: 1;
       min-height: 0;
@@ -1318,7 +1469,7 @@ const totalLabel = String(services.length).padStart(2, "0");
       gap: 2.5rem;
     }
 
-    .services-scene.is-pinned .services-copy {
+    .services-scene:is(.is-pinned, .is-settled) .services-copy {
       grid-column: span 5 / span 5;
       display: flex;
       flex-direction: column;
@@ -1326,7 +1477,7 @@ const totalLabel = String(services.length).padStart(2, "0");
       min-height: 0;
     }
 
-    .services-scene.is-pinned .services-visual {
+    .services-scene:is(.is-pinned, .is-settled) .services-visual {
       grid-column: span 7 / span 7;
       position: relative;
       height: 100%;

@@ -1,0 +1,304 @@
+---
+import CvDownload from "./CvDownload.astro";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const aboutHref = getLocalizedPath("/about", lang);
+---
+
+<section
+  id="about"
+  class="about-section scroll-mt-24"
+  aria-labelledby="about-section-heading"
+>
+  <div class="about-inner">
+    <div class="about-grid">
+      <div class="about-copy">
+        <p class="about-kicker">{t("about.kicker")}</p>
+        <h2 id="about-section-heading">{t("about.heading")}</h2>
+
+        <p class="about-subtitle">
+          {t("about.subtitle")}
+        </p>
+
+        <div class="about-bio">
+          {
+            lang === "pt-br" ? (
+              <p>
+                Sou formado em Publicidade e Propaganda pela{" "}
+                <a
+                  href="https://www.pucpr.br/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  PUC-PR
+                </a>
+                , e fiz uma formação continuada em Transmídia Design na{" "}
+                <a
+                  href="https://www.fontys.nl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  Fontys
+                </a>
+                .
+              </p>
+            ) : (
+              <p>
+                I hold a degree in Advertising from{" "}
+                <a
+                  href="https://www.pucpr.br/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  PUC-PR
+                </a>
+                , and completed continuing education in Transmedia Design at{" "}
+                <a
+                  href="https://www.fontys.nl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  Fontys
+                </a>
+                .
+              </p>
+            )
+          }
+
+          <p>{t("about.bio.agency")}</p>
+        </div>
+
+        <div class="about-actions">
+          <a href={aboutHref} class="about-learn-btn">
+            <span>{t("about.learnMore")}</span>
+            <span class="sr-only"> — {t("about.heading")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+
+          <CvDownload id="home-cv-dialog" />
+        </div>
+      </div>
+
+      <div class="about-photo-wrap">
+        <div class="about-photo-frame">
+          <picture class="about-picture">
+            <source
+              type="image/avif"
+              srcset="/about/gab-vaz-400.avif 400w, /about/gab-vaz-720.avif 720w"
+              sizes="(max-width: 819px) min(320px, calc(100vw - 3rem)), 360px"
+            />
+            <source
+              type="image/webp"
+              srcset="/about/gab-vaz-400.webp 400w, /about/gab-vaz-720.webp 720w"
+              sizes="(max-width: 819px) min(320px, calc(100vw - 3rem)), 360px"
+            />
+            <img
+              class="about-photo"
+              src="/about/gab-vaz-400.jpg"
+              srcset="/about/gab-vaz-400.jpg 400w, /about/gab-vaz-720.jpg 720w"
+              sizes="(max-width: 819px) min(320px, calc(100vw - 3rem)), 360px"
+              alt={t("about.photoAlt")}
+              width="360"
+              height="360"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about-section {
+    padding-block: 4.5rem 4.5rem;
+  }
+
+  .about-inner {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .about-inner {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    gap: 2.25rem;
+  }
+
+  @media (min-width: 820px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: clamp(2.5rem, 5vw, 5rem);
+    }
+  }
+
+  .about-copy {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about-kicker {
+    margin: 0 0 0.5rem;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-accent);
+  }
+
+  .about-copy h2 {
+    margin: 0;
+  }
+
+  .about-subtitle {
+    margin: 1rem 0 0;
+    max-width: 58ch;
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+    letter-spacing: var(--text-body-lg--letter-spacing);
+    font-weight: var(--text-body-lg--font-weight);
+    color: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  }
+
+  .about-bio {
+    margin-top: 1rem;
+    max-width: 62ch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .about-bio p {
+    margin: 0;
+  }
+
+  .about-link {
+    font-weight: 600;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 65%, transparent);
+    text-underline-offset: 4px;
+    transition:
+      color 180ms ease,
+      text-decoration-color 180ms ease;
+  }
+
+  .about-link:hover,
+  .about-link:focus-visible {
+    color: var(--color-accent-ink);
+    text-decoration-color: var(--color-accent);
+  }
+
+  .about-actions {
+    margin-top: 1.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .about-learn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    padding: 0.7rem 1.35rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-accent);
+    background: var(--color-accent);
+    color: #fff;
+    font-size: var(--text-body-sm);
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      transform 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .about-learn-btn:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  .about-learn-btn:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-learn-btn:hover {
+      transform: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .about-learn-btn {
+      min-block-size: 48px;
+    }
+  }
+
+  .about-photo-wrap {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  @media (min-width: 820px) {
+    .about-photo-wrap {
+      justify-content: flex-end;
+    }
+  }
+
+  .about-photo-frame {
+    inline-size: min(100%, 320px);
+    aspect-ratio: 1 / 1;
+    padding: 0.625rem;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      0 18px 40px -18px var(--glass-shadow);
+    box-sizing: border-box;
+  }
+
+  @media (min-width: 820px) {
+    .about-photo-frame {
+      inline-size: 360px;
+    }
+  }
+
+  .about-picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .about-photo {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: calc(var(--radius-card) - 6px);
+    background: var(--color-chip);
+  }
+</style>

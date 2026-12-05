@@ -1,0 +1,896 @@
+---
+import { getLangFromUrl } from "../i18n/ui";
+
+interface Props {
+  cvPath?: string;
+  downloadName?: string;
+}
+
+const lang = getLangFromUrl(Astro.url);
+const {
+  cvPath = "/gabriel-vaz-cv.pdf",
+  downloadName = "Gabriel-Vaz-Freier-CV.pdf",
+} = Astro.props;
+
+const webhookUrl = import.meta.env.PUBLIC_CV_LEAD_WEBHOOK ?? "";
+
+const copy =
+  lang === "pt-br"
+    ? {
+        trigger: "Baixar CV (PDF)",
+        title: "baixar currículo",
+        close: "Fechar janela",
+        emailLabel: "E-mail (opcional)",
+        emailHint:
+          "Deixe seu e-mail se quiser manter contato — ou deixe em branco apenas para baixar.",
+        emailPlaceholder: "voce@empresa.com",
+        emailError:
+          "Digite um e-mail válido no formato voce@empresa.com ou deixe o campo em branco.",
+        challengePrefix: "Verificação anti-spam: quanto é",
+        challengeRefresh: "Gerar outra conta",
+        challengeHint: "Responda com números para liberar o download.",
+        challengeError: "Resposta incorreta. Confira a soma acima e tente novamente.",
+        submit: "Liberar e baixar CV",
+        submitting: "Preparando download…",
+        success: "Download iniciado! Obrigado pelo interesse.",
+        cancel: "Cancelar",
+        errorLabel: "Erro",
+      }
+    : {
+        trigger: "Download CV (PDF)",
+        title: "download resume",
+        close: "Close dialog",
+        emailLabel: "Email (optional)",
+        emailHint:
+          "Leave your email if you'd like to connect — or leave it blank just to download.",
+        emailPlaceholder: "you@company.com",
+        emailError:
+          "Enter a valid email in the format you@company.com, or leave the field blank.",
+        challengePrefix: "Anti-spam check: what is",
+        challengeRefresh: "Generate a new question",
+        challengeHint: "Enter the number above to unlock the PDF download.",
+        challengeError: "Incorrect answer. Check the sum above and try again.",
+        submit: "Verify & download CV",
+        submitting: "Starting download…",
+        success: "Download started! Thanks for checking out my CV.",
+        cancel: "Cancel",
+        errorLabel: "Error",
+      };
+---
+
+<div
+  class="cv-download-root"
+  data-cv-root
+  data-cv-path={cvPath}
+  data-cv-filename={downloadName}
+  data-cv-webhook={webhookUrl}
+>
+  <button type="button" class="cv-trigger-btn" data-cv-open>
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <polyline points="7 10 12 15 17 10"></polyline>
+      <line x1="12" y1="15" x2="12" y2="3"></line>
+    </svg>
+    <span>{copy.trigger}</span>
+  </button>
+
+  <dialog
+    id="cv-download-dialog"
+    class="cv-dialog"
+    closedby="any"
+    aria-labelledby="cv-dialog-title"
+    data-cv-dialog
+  >
+    <div class="cv-dialog-header">
+      <h1 id="cv-dialog-title" class="cv-dialog-title">{copy.title}</h1>
+      <button
+        type="button"
+        class="cv-close-btn"
+        aria-label={copy.close}
+        data-cv-close
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <form class="cv-form" method="post" action="#" novalidate data-cv-form>
+      <!-- Honeypot field: hidden from humans and assistive tech -->
+      <div class="cv-hp" aria-hidden="true">
+        <label for="cv-company-website">Website</label>
+        <input
+          type="text"
+          id="cv-company-website"
+          name="company_website"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="cv-field">
+        <label for="cv-email" class="cv-label">{copy.emailLabel}</label>
+        <span id="cv-email-hint" class="cv-hint">{copy.emailHint}</span>
+        <input
+          type="email"
+          id="cv-email"
+          name="email"
+          class="cv-input"
+          placeholder={copy.emailPlaceholder}
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          maxlength="160"
+          aria-invalid="false"
+          aria-describedby="cv-email-hint"
+          data-error="cv-email-error"
+          autofocus
+        />
+        <div id="cv-email-error" class="cv-error-msg">
+          <span role="img" aria-label={copy.errorLabel}>⚠</span>
+          <span>{copy.emailError}</span>
+        </div>
+      </div>
+
+      <div class="cv-field">
+        <div class="cv-challenge-row">
+          <label for="cv-captcha" class="cv-label">
+            <span>{copy.challengePrefix}</span>{" "}
+            <strong class="cv-math-expr" data-cv-math>3 + 4</strong>
+            <span>?</span>
+            <span aria-hidden="true" class="text-accent">*</span>
+          </label>
+          <button
+            type="button"
+            class="cv-refresh-btn"
+            aria-label={copy.challengeRefresh}
+            data-cv-refresh
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+          </button>
+        </div>
+        <span id="cv-captcha-hint" class="cv-hint">{copy.challengeHint}</span>
+        <input
+          type="text"
+          id="cv-captcha"
+          name="captcha"
+          class="cv-input cv-input-short"
+          inputmode="numeric"
+          pattern="[0-9]+"
+          required
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="done"
+          maxlength="4"
+          aria-invalid="false"
+          aria-describedby="cv-captcha-hint"
+          data-error="cv-captcha-error"
+          data-error-msg={copy.challengeError}
+        />
+        <div id="cv-captcha-error" class="cv-error-msg">
+          <span role="img" aria-label={copy.errorLabel}>⚠</span>
+          <span>{copy.challengeError}</span>
+        </div>
+      </div>
+
+      <p
+        class="cv-status"
+        role="status"
+        aria-live="polite"
+        hidden
+        data-cv-status
+        data-msg-success={copy.success}
+      >
+      </p>
+
+      <div class="cv-actions">
+        <button type="button" class="cv-cancel-btn" data-cv-close>
+          {copy.cancel}
+        </button>
+        <button
+          type="submit"
+          class="cv-submit-btn"
+          data-cv-submit
+          data-label-default={copy.submit}
+          data-label-busy={copy.submitting}
+        >
+          <span>{copy.submit}</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="visually-hidden" aria-live="polite" data-cv-announcer></div>
+  </dialog>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-cv-root]");
+  if (root) {
+    const dialog = root.querySelector<HTMLDialogElement>("[data-cv-dialog]");
+    const openBtn = root.querySelector<HTMLButtonElement>("[data-cv-open]");
+    const closeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cv-close]"));
+    const form = root.querySelector<HTMLFormElement>("[data-cv-form]");
+    const emailInput = root.querySelector<HTMLInputElement>("#cv-email");
+    const captchaInput = root.querySelector<HTMLInputElement>("#cv-captcha");
+    const hpInput = root.querySelector<HTMLInputElement>("#cv-company-website");
+    const mathEl = root.querySelector<HTMLElement>("[data-cv-math]");
+    const refreshBtn = root.querySelector<HTMLButtonElement>("[data-cv-refresh]");
+    const submitBtn = root.querySelector<HTMLButtonElement>("[data-cv-submit]");
+    const statusEl = root.querySelector<HTMLElement>("[data-cv-status]");
+    const announcer = root.querySelector<HTMLElement>("[data-cv-announcer]");
+
+    const cvPath = root.dataset.cvPath || "/gabriel-vaz-cv.pdf";
+    const cvFilename = root.dataset.cvFilename || "Gabriel-Vaz-Freier-CV.pdf";
+    const webhookUrl = root.dataset.cvWebhook || "";
+
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (
+      dialog &&
+      openBtn &&
+      form &&
+      emailInput &&
+      captchaInput &&
+      mathEl &&
+      submitBtn &&
+      statusEl &&
+      announcer
+    ) {
+      let expectedAnswer = 7;
+      let openedAt = 0;
+      let announceTimer = 0;
+
+      /* ---------- Liquid glass pointer highlight ---------- */
+      if (canHover) {
+        dialog.addEventListener("pointermove", (e) => {
+          if (reducedMotion.matches) return;
+          const r = dialog.getBoundingClientRect();
+          dialog.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+          dialog.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+        });
+      }
+
+      /* ---------- Light-dismiss fallback where <dialog closedby="any"> is unsupported ---------- */
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutside = (e: PointerEvent) => {
+          const r = dialog.getBoundingClientRect();
+          return (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          );
+        };
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => {
+          pressedOutside = e.target === dialog && isOutside(e);
+        });
+        dialog.addEventListener("pointerup", (e) => {
+          if (pressedOutside && e.target === dialog && isOutside(e)) {
+            dialog.close();
+          }
+          pressedOutside = false;
+        });
+      }
+
+      /* ---------- Generate fresh math challenge ---------- */
+      function generateChallenge() {
+        const a = Math.floor(Math.random() * 8) + 2; // 2..9
+        const b = Math.floor(Math.random() * 8) + 2; // 2..9
+        expectedAnswer = a + b;
+        mathEl!.textContent = `${a} + ${b}`;
+        captchaInput!.value = "";
+        captchaInput!.setCustomValidity("");
+        setFieldError(captchaInput!, false);
+      }
+
+      /* ---------- Accessible validation state + aria-describedby linking ---------- */
+      function linkError(input: HTMLInputElement, shown: boolean) {
+        const errorId = input.dataset.error;
+        if (!errorId) return;
+        const ids = (input.getAttribute("aria-describedby") || "")
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) input.setAttribute("aria-describedby", ids.join(" "));
+        else input.removeAttribute("aria-describedby");
+      }
+
+      function setFieldError(input: HTMLInputElement, invalid: boolean, announce = false) {
+        input.classList.toggle("is-invalid", invalid);
+        input.setAttribute("aria-invalid", invalid ? "true" : "false");
+        linkError(input, invalid);
+
+        if (invalid && announce && input.dataset.error) {
+          const errNode = document.getElementById(input.dataset.error);
+          if (errNode) {
+            window.clearTimeout(announceTimer);
+            announcer!.textContent = "";
+            announceTimer = window.setTimeout(() => {
+              announcer!.textContent = errNode.textContent?.trim() || "";
+            }, 400);
+          }
+        }
+      }
+
+      function validateEmailField(announce = false): boolean {
+        const val = emailInput!.value.trim();
+        if (!val) {
+          setFieldError(emailInput!, false);
+          return true;
+        }
+        // Standard HTML5 validity + basic domain dot check
+        const valid = emailInput!.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+        setFieldError(emailInput!, !valid, announce);
+        return valid;
+      }
+
+      function validateCaptchaField(announce = false): boolean {
+        const raw = captchaInput!.value.trim();
+        const parsed = Number.parseInt(raw, 10);
+        const valid = raw.length > 0 && Number.isFinite(parsed) && parsed === expectedAnswer;
+        captchaInput!.setCustomValidity(
+          valid ? "" : captchaInput!.dataset.errorMsg || "Invalid answer"
+        );
+        setFieldError(captchaInput!, !valid, announce);
+        return valid;
+      }
+
+      /* Validate on blur (if interacted), clear error immediately on input */
+      emailInput.addEventListener("blur", () => {
+        if (emailInput.value.trim().length > 0) validateEmailField(true);
+      });
+      emailInput.addEventListener("input", () => {
+        if (emailInput.getAttribute("aria-invalid") === "true") {
+          validateEmailField(false);
+        }
+      });
+
+      captchaInput.addEventListener("blur", () => {
+        if (captchaInput.value.trim().length > 0) validateCaptchaField(true);
+      });
+      captchaInput.addEventListener("input", () => {
+        if (captchaInput.getAttribute("aria-invalid") === "true") {
+          validateCaptchaField(false);
+        }
+      });
+
+      refreshBtn?.addEventListener("click", () => {
+        generateChallenge();
+        captchaInput.focus();
+      });
+
+      /* ---------- Open / Close ---------- */
+      openBtn.addEventListener("click", () => {
+        generateChallenge();
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+        submitBtn.disabled = false;
+        const labelSpan = submitBtn.querySelector("span");
+        if (labelSpan && submitBtn.dataset.labelDefault) {
+          labelSpan.textContent = submitBtn.dataset.labelDefault;
+        }
+        openedAt = performance.now();
+        dialog.showModal();
+      });
+
+      closeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          dialog.close("cancel");
+        });
+      });
+
+      dialog.addEventListener("close", () => {
+        dialog.returnValue = "";
+      });
+
+      /* ---------- Submit: Bot checks -> optional webhook -> PDF download ---------- */
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        // 1. Honeypot & minimum interaction dwell check (< 500ms after opening = bot)
+        if (hpInput?.value || performance.now() - openedAt < 500) {
+          return;
+        }
+
+        // 2. Validate fields & route focus to first failing control
+        const emailOk = validateEmailField(false);
+        const captchaOk = validateCaptchaField(false);
+
+        if (!emailOk) {
+          emailInput.focus();
+          return;
+        }
+        if (!captchaOk) {
+          captchaInput.focus();
+          return;
+        }
+
+        // 3. Prevent double submit
+        submitBtn.disabled = true;
+        const labelSpan = submitBtn.querySelector("span");
+        if (labelSpan && submitBtn.dataset.labelBusy) {
+          labelSpan.textContent = submitBtn.dataset.labelBusy;
+        }
+
+        // 4. Optional webhook notification when visitor shares their email
+        const emailVal = emailInput.value.trim();
+        if (emailVal && webhookUrl) {
+          try {
+            await fetch(webhookUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({
+                email: emailVal,
+                source: "about-cv-download",
+                lang: document.documentElement.lang || "en",
+                timestamp: new Date().toISOString(),
+              }),
+              keepalive: true,
+            });
+          } catch {
+            // Never block the user's CV download if the optional webhook is unreachable
+          }
+        }
+
+        // 5. Trigger PDF download
+        const link = document.createElement("a");
+        link.href = cvPath;
+        link.download = cvFilename;
+        link.rel = "noopener";
+        document.body.append(link);
+        link.click();
+        link.remove();
+
+        statusEl.textContent = statusEl.dataset.msgSuccess || "Download started!";
+        statusEl.hidden = false;
+
+        window.setTimeout(() => {
+          if (dialog.open) dialog.close("downloaded");
+        }, 1100);
+      });
+    }
+  }
+</script>
+
+<style>
+  .cv-download-root {
+    padding-top: 0.35rem;
+  }
+
+  .cv-trigger-btn {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+    background-color: color-mix(in oklab, var(--color-surface) 38%, transparent);
+    background-image: radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in oklab, var(--glass-highlight) 65%, transparent),
+      transparent 72%
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      0 8px 22px -12px var(--glass-shadow);
+    color: var(--color-ink);
+    font-size: var(--text-body-sm);
+    font-weight: 700;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .cv-trigger-btn:hover {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #fff;
+  }
+
+  .cv-trigger-btn:focus-visible,
+  .cv-close-btn:focus-visible,
+  .cv-refresh-btn:focus-visible,
+  .cv-cancel-btn:focus-visible,
+  .cv-submit-btn:focus-visible,
+  .cv-input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Native modal dialog + overscroll containment (Modern Web Guidance) */
+  .cv-dialog {
+    --mx: 50%;
+    --my: 0px;
+    position: relative;
+    width: min(calc(100dvw - 2rem), 27rem);
+    max-block-size: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    border-radius: var(--radius-card);
+    color: var(--color-ink);
+    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
+    background-image: radial-gradient(
+      130% 85% at 50% 0%,
+      color-mix(in oklab, var(--glass-highlight) 70%, transparent),
+      transparent 72%
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      0 24px 56px -14px var(--glass-shadow);
+  }
+
+  .cv-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .cv-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  .cv-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(14 6 3 / 0.58);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+
+  .cv-dialog::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      240px circle at var(--mx) var(--my),
+      var(--glass-highlight),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .cv-dialog:hover::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cv-dialog[open] {
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 180ms ease-out,
+        translate 180ms ease-out,
+        display 180ms,
+        overlay 180ms;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 12px;
+      }
+    }
+
+    [data-cv-dialog][open] {
+      transition-behavior: allow-discrete;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .cv-trigger-btn,
+    .cv-dialog {
+      background-color: var(--color-surface);
+      background-image: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .cv-dialog::before {
+      display: none;
+    }
+    .cv-dialog::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .cv-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .cv-dialog-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-subheading);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .cv-close-btn {
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    min-inline-size: 36px;
+    min-block-size: 36px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-muted);
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .cv-close-btn:hover {
+    color: var(--color-ink);
+    background: color-mix(in oklab, var(--color-ink) 8%, transparent);
+  }
+
+  .cv-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  /* Honeypot hidden off-screen */
+  .cv-hp {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .cv-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
+
+  .cv-challenge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .cv-label {
+    font-size: var(--text-body-sm);
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .cv-math-expr {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 6px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv-refresh-btn {
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    min-inline-size: 32px;
+    min-block-size: 32px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+    background: color-mix(in oklab, var(--color-surface) 55%, transparent);
+    color: var(--color-muted);
+    transition:
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .cv-refresh-btn:hover {
+    color: var(--color-ink);
+    border-color: color-mix(in oklab, var(--color-ink) 28%, transparent);
+  }
+
+  .cv-hint {
+    font-size: var(--text-caption);
+    line-height: 1.4;
+    color: var(--color-muted);
+  }
+
+  .cv-input {
+    font: inherit;
+    font-size: max(1rem, 1em);
+    min-block-size: 48px;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 22%, var(--color-border));
+    background: color-mix(in oklab, var(--color-paper) 75%, var(--color-surface));
+    color: var(--color-ink);
+    box-sizing: border-box;
+    transition: border-color 160ms ease;
+  }
+
+  .cv-input::placeholder {
+    color: color-mix(in oklab, var(--color-muted) 75%, transparent);
+  }
+
+  .cv-input-short {
+    max-inline-size: 8.5rem;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv-input:is(:user-invalid, .is-invalid) {
+    border-color: var(--color-crimson);
+  }
+
+  .cv-error-msg {
+    display: none;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin-top: 0.15rem;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--color-crimson);
+  }
+
+  .cv-input.is-invalid + .cv-error-msg {
+    display: flex;
+  }
+
+  .cv-status {
+    margin: 0;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--color-pulse-green) 16%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-pulse-green) 40%, transparent);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .cv-status[hidden] {
+    display: none;
+  }
+
+  .cv-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    padding-top: 0.25rem;
+  }
+
+  .cv-cancel-btn {
+    cursor: pointer;
+    min-block-size: 44px;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 16%, transparent);
+    background: transparent;
+    color: var(--color-muted);
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .cv-cancel-btn:hover {
+    color: var(--color-ink);
+    border-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+  }
+
+  .cv-submit-btn {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding: 0.6rem 1.25rem;
+    border-radius: 999px;
+    border: 0;
+    background: var(--color-accent);
+    color: #fff;
+    font-size: var(--text-body-sm);
+    font-weight: 700;
+    transition: opacity 160ms ease;
+  }
+
+  .cv-submit-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+
+  .cv-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  @media (pointer: coarse) {
+    .cv-trigger-btn,
+    .cv-cancel-btn,
+    .cv-submit-btn {
+      min-block-size: 48px;
+    }
+    .cv-input {
+      min-block-size: 52px;
+    }
+    .cv-close-btn,
+    .cv-refresh-btn {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+  }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+</style>

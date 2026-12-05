@@ -158,7 +158,7 @@ Observes `data-theme` on `<html>` via `MutationObserver` and passes theme-aware 
 
 | Theme | `lineColor` | `glowColor` | Geometry & Physics |
 | :--- | :--- | :--- | :--- |
-| Light | `#22080026` | `#ff6c18` | `mode="dots"`, `background="rgba(0,0,0,0)"`, `cellSize={20}`, `lineWidth={1}`, `radius={58}`, `intensity={30}` |
+| Light | `#22080026` | `#ff6c18` | `mode="dots"`, `background="rgba(0,0,0,0)"`, `cellSize={20}`, `lineWidth={1}`, `radius={58}`, `intensity={30}`, `opacity: 0.45` |
 | Dark | `#F7F6F233` | `#ff6c18` | Same geometry (`collide={true}`, `clickRipple={true}`) |
 
 ### `ServicesSection` Particle Palette (`src/components/ServicesSection.astro`)

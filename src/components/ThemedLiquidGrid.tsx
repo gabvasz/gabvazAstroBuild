@@ -10,7 +10,7 @@ const palettes: Record<Theme, { lineColor: string; glowColor: string }> = {
 };
 
 function readDocumentTheme(): Theme {
-  if (typeof document === "undefined") return "light";
+  if (typeof document === "undefined") return "dark";
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
@@ -40,6 +40,7 @@ export default function ThemedLiquidGrid() {
       intensity={30}
       collide={true}
       clickRipple={true}
+      style={{ opacity: 0.45 }}
     />
   );
 }

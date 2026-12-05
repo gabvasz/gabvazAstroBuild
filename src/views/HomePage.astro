@@ -4,10 +4,14 @@ import Hero from "../components/Hero.astro";
 import ProjectsReveal from "../components/ProjectsReveal.astro";
 import ServicesSection from "../components/ServicesSection.astro";
 import TestimonialsSection from "../components/TestimonialsSection.astro";
+import ListeningSection from "../components/ListeningSection.astro";
 import { getLangFromUrl, heroTitleWords, useTranslations } from "../i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+
+// On hold until client authorization is confirmed — flip to `true` to re-enable.
+const SHOW_TESTIMONIALS = false;
 ---
 
 <Layout title={t("site.title")} description={t("site.description")}>
@@ -26,12 +30,16 @@ const t = useTranslations(lang);
         links={[
           { label: t("hero.link.services"), href: "#services" },
           { label: t("hero.link.work"), href: "#work" },
-          { label: t("hero.link.testimonials"), href: "#testimonials" },
+          ...(SHOW_TESTIMONIALS
+            ? [{ label: t("hero.link.testimonials"), href: "#testimonials" }]
+            : []),
+          { label: t("hero.link.listening"), href: "#listening" },
         ]}
       />
     </ProjectsReveal>
 
     <ServicesSection />
-    <TestimonialsSection />
+    {SHOW_TESTIMONIALS && <TestimonialsSection />}
+    <ListeningSection />
   </main>
 </Layout>

@@ -1,0 +1,1005 @@
+---
+import { getTimeline } from "../data/timeline";
+import { getLangFromUrl } from "../i18n/ui";
+
+const lang = getLangFromUrl(Astro.url);
+const items = getTimeline(lang);
+
+const labels =
+  lang === "pt-br"
+    ? {
+        kicker: "2019 — 2026",
+        heading: "trajetória & cursos",
+        filterGroup: "Filtrar linha do tempo",
+        all: "Tudo",
+        work: "Experiência",
+        education: "Formação & Cursos",
+        jumpYear: "Ir para o ano",
+        badgeWork: "Experiência",
+        badgeEducation: "Curso / Formação",
+      }
+    : {
+        kicker: "2019 — 2026",
+        heading: "journey & courses",
+        filterGroup: "Filter timeline",
+        all: "All",
+        work: "Experience",
+        education: "Education & Courses",
+        jumpYear: "Jump to year",
+        badgeWork: "Experience",
+        badgeEducation: "Course / Education",
+      };
+
+const years = Array.from(new Set(items.map((item) => item.year)));
+const counts = {
+  all: items.length,
+  work: items.filter((i) => i.category === "work").length,
+  education: items.filter((i) => i.category === "education").length,
+};
+---
+
+<section class="timeline-section" data-timeline>
+  <header class="timeline-header">
+    <div>
+      <p class="timeline-kicker">{labels.kicker}</p>
+      <h2 class="timeline-heading">{labels.heading}</h2>
+    </div>
+
+    <div class="timeline-controls" role="group" aria-label={labels.filterGroup}>
+      <button
+        type="button"
+        class="timeline-filter is-active"
+        data-timeline-filter="all"
+        aria-pressed="true"
+      >
+        <span>{labels.all}</span>
+        <span class="timeline-filter-count">{counts.all}</span>
+      </button>
+      <button
+        type="button"
+        class="timeline-filter"
+        data-timeline-filter="work"
+        aria-pressed="false"
+      >
+        <span>{labels.work}</span>
+        <span class="timeline-filter-count">{counts.work}</span>
+      </button>
+      <button
+        type="button"
+        class="timeline-filter"
+        data-timeline-filter="education"
+        aria-pressed="false"
+      >
+        <span>{labels.education}</span>
+        <span class="timeline-filter-count">{counts.education}</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="timeline-years-bar glass" aria-label={labels.jumpYear} data-timeline-years>
+    {
+      years.map((year, idx) => (
+        <button
+          type="button"
+          class:list={["timeline-year-pill", idx === 0 && "is-active"]}
+          data-year-jump={year}
+        >
+          {year}
+        </button>
+      ))
+    }
+  </nav>
+
+  <div class="timeline-track-wrap" data-timeline-track>
+    <div class="timeline-spine" aria-hidden="true">
+      <div class="timeline-spine-fill" data-timeline-fill></div>
+    </div>
+
+    <ol class="timeline-list" role="list">
+      {
+        items.map((item, idx) => {
+          const sameYearAsPrev = idx > 0 && items[idx - 1].year === item.year;
+          return (
+            <li
+              id={`milestone-${item.id}`}
+              class="timeline-item"
+              data-timeline-item
+              data-year={item.year}
+              data-category={item.category}
+              data-same-year={sameYearAsPrev ? "" : undefined}
+            >
+              <div class="timeline-year-col" aria-hidden="true">
+                <span class="timeline-year">{item.year}</span>
+              </div>
+
+              <div class="timeline-node-col" aria-hidden="true">
+                <span class="timeline-node" />
+              </div>
+
+              <article class="timeline-card" data-timeline-card>
+                <div class="timeline-card-meta">
+                  <span class="timeline-period">{item.period}</span>
+                  <span
+                    class:list={[
+                      "timeline-badge",
+                      item.category === "work" ? "is-work" : "is-education",
+                    ]}
+                  >
+                    {item.category === "work" ? labels.badgeWork : labels.badgeEducation}
+                  </span>
+                  {item.location && <span class="timeline-location">{item.location}</span>}
+                </div>
+
+                <div class="timeline-card-head">
+                  <h3 class="timeline-role">{item.role}</h3>
+                  {item.organizationUrl && item.organizationUrl !== "https://gabvaz.com" ? (
+                    <a
+                      href={item.organizationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="timeline-org timeline-org-link"
+                    >
+                      <span>{item.organization}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ) : (
+                    <p class="timeline-org">{item.organization}</p>
+                  )}
+                </div>
+
+                <ul class="timeline-highlights" role="list">
+                  {item.highlights.map((point) => (
+                    <li>{point}</li>
+                  ))}
+                </ul>
+
+                {( (item.courseLinks && item.courseLinks.length > 0) || item.tags.length > 0 ) && (
+                  <ul class="timeline-tags" role="list">
+                    {item.courseLinks?.map((course) => (
+                      <li>
+                        <a
+                          href={course.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="timeline-course-link"
+                        >
+                          <span>{course.label}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      </li>
+                    ))}
+                    {item.tags.map((tag) => (
+                      <li class="timeline-tag">{tag}</li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-timeline]");
+  if (root) {
+    const track = root.querySelector<HTMLElement>("[data-timeline-track]");
+    const fill = root.querySelector<HTMLElement>("[data-timeline-fill]");
+    const filterBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-timeline-filter]")
+    );
+    const yearBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-year-jump]")
+    );
+    const items = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-timeline-item]")
+    );
+    const cards = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-timeline-card]")
+    );
+
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    /* ---------- Liquid glass pointer highlight ---------- */
+    const yearsBar = root.querySelector<HTMLElement>("[data-timeline-years]");
+    if (canHover) {
+      const glassTargets = yearsBar ? [...cards, yearsBar] : cards;
+      glassTargets.forEach((el) => {
+        el.addEventListener("pointermove", (e) => {
+          if (reducedMotionQuery.matches) return;
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+          el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+        });
+      });
+    }
+
+    /* ---------- Fallback reveal for browsers without CSS view() timeline ---------- */
+    const supportsViewTimeline =
+      typeof CSS !== "undefined" &&
+      CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
+
+    if (!supportsViewTimeline && !reducedMotionQuery.matches) {
+      root.classList.add("is-io-reveal");
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+              revealObserver.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      );
+      items.forEach((el) => revealObserver.observe(el));
+    }
+
+    /* ---------- Active year & spine progress on scroll ---------- */
+    let activeYear = yearsFromVisible()[0] ?? "";
+    let raf = 0;
+
+    function getVisibleItems() {
+      return items.filter((el) => !el.hidden);
+    }
+
+    function yearsFromVisible() {
+      const seen = new Set<string>();
+      for (const el of getVisibleItems()) {
+        if (el.dataset.year) seen.add(el.dataset.year);
+      }
+      return Array.from(seen);
+    }
+
+    function setActiveYear(year: string) {
+      if (!year || year === activeYear) return;
+      activeYear = year;
+      yearBtns.forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.yearJump === year);
+      });
+    }
+
+    function updateScrollState() {
+      raf = 0;
+      if (!track) return;
+
+      const visible = getVisibleItems();
+      if (!visible.length) return;
+
+      const trackRect = track.getBoundingClientRect();
+      const viewportAnchor = window.innerHeight * 0.38;
+
+      // Spine progress fill (0 -> 1)
+      if (fill) {
+        const raw = (viewportAnchor - trackRect.top) / Math.max(1, trackRect.height);
+        const progress = Math.min(1, Math.max(0, raw));
+        fill.style.transform = `scaleY(${progress.toFixed(4)})`;
+      }
+
+      // Find item closest to / most recently crossed viewportAnchor
+      let currentItem = visible[0];
+      for (const el of visible) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= viewportAnchor + 48) {
+          currentItem = el;
+        } else {
+          break;
+        }
+      }
+
+      visible.forEach((el) => {
+        el.classList.toggle("is-current", el === currentItem);
+      });
+
+      if (currentItem?.dataset.year) {
+        setActiveYear(currentItem.dataset.year);
+      }
+    }
+
+    function scheduleScrollUpdate() {
+      if (!raf) raf = requestAnimationFrame(updateScrollState);
+    }
+
+    /* ---------- Category filtering ---------- */
+    function applyFilter(category: string) {
+      filterBtns.forEach((btn) => {
+        const selected = btn.dataset.timelineFilter === category;
+        btn.classList.toggle("is-active", selected);
+        btn.setAttribute("aria-pressed", String(selected));
+      });
+
+      let prevYear = "";
+      items.forEach((el) => {
+        const match = category === "all" || el.dataset.category === category;
+        el.hidden = !match;
+        if (match) {
+          const year = el.dataset.year || "";
+          if (year === prevYear) {
+            el.setAttribute("data-same-year", "");
+          } else {
+            el.removeAttribute("data-same-year");
+          }
+          prevYear = year;
+          el.classList.add("is-revealed");
+        } else {
+          el.classList.remove("is-current");
+        }
+      });
+
+      const availableYears = new Set(yearsFromVisible());
+      yearBtns.forEach((btn) => {
+        const y = btn.dataset.yearJump || "";
+        btn.hidden = !availableYears.has(y);
+      });
+
+      activeYear = "";
+      updateScrollState();
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyFilter(btn.dataset.timelineFilter || "all");
+      });
+    });
+
+    /* ---------- Year quick-jump ---------- */
+    yearBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetYear = btn.dataset.yearJump;
+        if (!targetYear) return;
+        const targetEl = getVisibleItems().find((el) => el.dataset.year === targetYear);
+        if (!targetEl) return;
+        setActiveYear(targetYear);
+        targetEl.scrollIntoView({
+          behavior: reducedMotionQuery.matches ? "auto" : "smooth",
+          block: "center",
+        });
+      });
+    });
+
+    window.addEventListener("scroll", scheduleScrollUpdate, { passive: true });
+    window.addEventListener("resize", scheduleScrollUpdate, { passive: true });
+    updateScrollState();
+  }
+</script>
+
+<style>
+  .timeline-section {
+    padding-top: 1.5rem;
+  }
+
+  .timeline-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .timeline-kicker {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline-heading {
+    margin: 0;
+  }
+
+  .timeline-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .timeline-filter {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 36px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+    background: color-mix(in oklab, var(--color-surface) 45%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+    color: var(--color-muted);
+    font-size: var(--text-label);
+    font-weight: 600;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .timeline-filter:hover {
+    color: var(--color-ink);
+    border-color: color-mix(in oklab, var(--color-ink) 28%, transparent);
+  }
+
+  .timeline-filter.is-active {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .timeline-filter:focus-visible,
+  .timeline-year-pill:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .timeline-filter-count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Sticky interactive year rail */
+  .timeline-years-bar {
+    position: sticky;
+    top: 5.25rem;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.35rem;
+    margin-bottom: 2.25rem;
+    border-radius: 999px;
+  }
+
+  .timeline-years-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .timeline-year-pill {
+    cursor: pointer;
+    min-block-size: 32px;
+    padding: 0.25rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .timeline-year-pill:hover {
+    color: var(--color-ink);
+  }
+
+  .timeline-year-pill.is-active {
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  .timeline-year-pill[hidden] {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-filter,
+    .timeline-year-pill {
+      min-block-size: 44px;
+    }
+  }
+
+  /* Track + vertical spine */
+  .timeline-track-wrap {
+    position: relative;
+  }
+
+  .timeline-spine {
+    position: absolute;
+    top: 0.75rem;
+    bottom: 0.75rem;
+    left: 11px;
+    width: 2px;
+    background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .timeline-spine-fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      180deg,
+      var(--color-accent) 0%,
+      color-mix(in oklab, var(--color-accent) 65%, var(--color-ink)) 100%
+    );
+    transform-origin: top;
+    transform: scaleY(0);
+    will-change: transform;
+  }
+
+  .timeline-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* Mobile layout: [spine (24px) | content (1fr)] */
+  .timeline-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 0.875rem;
+    row-gap: 0.5rem;
+    scroll-margin-top: 9rem;
+  }
+
+  .timeline-item[hidden] {
+    display: none;
+  }
+
+  .timeline-year-col {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: baseline;
+  }
+
+  .timeline-item[data-same-year] .timeline-year-col {
+    display: none;
+  }
+
+  .timeline-year {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.65rem + 1.4vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklab, var(--color-ink) 42%, transparent);
+    transition: color 240ms ease;
+  }
+
+  .timeline-item.is-current .timeline-year {
+    color: var(--color-ink);
+  }
+
+  .timeline-node-col {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: flex;
+    justify-content: center;
+    padding-top: 0.45rem;
+  }
+
+  .timeline-item[data-same-year] .timeline-node-col {
+    grid-row: 1;
+    padding-top: 1.5rem;
+  }
+
+  .timeline-node {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--color-paper);
+    border: 2px solid color-mix(in oklab, var(--color-ink) 32%, transparent);
+    transition:
+      border-color 220ms ease,
+      background-color 220ms ease,
+      transform 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .timeline-item[data-same-year] .timeline-node {
+    width: 8px;
+    height: 8px;
+    margin-top: 2px;
+  }
+
+  .timeline-item.is-current .timeline-node,
+  .timeline-item:hover .timeline-node {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-accent) 20%, transparent);
+  }
+
+  /* Desktop layout: [year (108px) | spine (28px) | card (1fr)] */
+  @media (min-width: 768px) {
+    .timeline-spine {
+      left: calc(108px + 1rem + 13px);
+    }
+
+    .timeline-item {
+      grid-template-columns: 108px 28px minmax(0, 1fr);
+      column-gap: 1rem;
+      row-gap: 0;
+      align-items: start;
+    }
+
+    .timeline-year-col {
+      grid-column: 1;
+      grid-row: 1;
+      justify-content: flex-end;
+      padding-top: 1.1rem;
+      text-align: right;
+    }
+
+    .timeline-item[data-same-year] .timeline-year-col {
+      display: flex;
+      visibility: hidden;
+    }
+
+    .timeline-node-col {
+      grid-column: 2;
+      grid-row: 1;
+      padding-top: 1.55rem;
+    }
+
+    .timeline-item[data-same-year] .timeline-node-col {
+      padding-top: 1.65rem;
+    }
+
+    .timeline-card {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  /* Liquid glass card texture */
+  .timeline-card {
+    --mx: 50%;
+    --my: 0px;
+    grid-column: 2;
+    position: relative;
+    padding: 1.35rem 1.4rem;
+    border-radius: var(--radius-card);
+    background-color: color-mix(in oklab, var(--color-surface) 30%, transparent);
+    background-image: radial-gradient(
+      125% 80% at 50% 0%,
+      color-mix(in oklab, var(--glass-highlight) 68%, transparent),
+      transparent 72%
+    );
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      inset 0 -1px 0 rgb(0 0 0 / 0.05),
+      0 10px 28px -16px var(--glass-shadow);
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  @media (min-width: 768px) {
+    .timeline-card {
+      grid-column: 3;
+      padding: 1.5rem 1.75rem;
+    }
+  }
+
+  .timeline-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      260px circle at var(--mx) var(--my),
+      var(--glass-highlight),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .timeline-card:hover,
+  .timeline-card:focus-within,
+  .timeline-item.is-current .timeline-card {
+    background-color: color-mix(in oklab, var(--color-surface) 40%, transparent);
+    border-color: color-mix(in oklab, var(--color-ink) 20%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      inset 0 -1px 0 rgb(0 0 0 / 0.05),
+      0 6px 16px -4px color-mix(in oklab, var(--glass-shadow) 45%, transparent),
+      0 20px 38px -14px var(--glass-shadow);
+  }
+
+  .timeline-card:hover::before {
+    opacity: 1;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .timeline-card,
+    .timeline-filter {
+      background-color: color-mix(in oklab, var(--color-surface) 90%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .timeline-card,
+    .timeline-filter,
+    .timeline-years-bar {
+      background-color: var(--color-surface);
+      background-image: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .timeline-card::before {
+      display: none;
+    }
+  }
+
+  /* Card internal content */
+  .timeline-card-meta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .timeline-period {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+    color: var(--color-muted);
+    background: color-mix(in oklab, var(--color-surface) 50%, transparent);
+  }
+
+  .timeline-location {
+    font-size: var(--text-caption);
+    color: var(--color-muted);
+    margin-inline-start: auto;
+  }
+
+  .timeline-card-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .timeline-role {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-subheading);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .timeline-org {
+    margin: 0;
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .timeline-org-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: fit-content;
+    text-decoration: none;
+    transition: color 180ms ease;
+  }
+
+  .timeline-org-link:hover,
+  .timeline-org-link:focus-visible {
+    color: var(--color-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .timeline-highlights {
+    position: relative;
+    z-index: 1;
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: var(--text-body-sm);
+    line-height: 1.55;
+    color: var(--color-ink);
+  }
+
+  .timeline-highlights li {
+    position: relative;
+    padding-left: 1rem;
+    color: color-mix(in oklab, var(--color-ink) 86%, var(--color-muted));
+  }
+
+  .timeline-highlights li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.58em;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+
+  .timeline-tags {
+    position: relative;
+    z-index: 1;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .timeline-tag {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: color-mix(in oklab, var(--color-chip) 78%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+    color: var(--color-muted);
+  }
+
+  .timeline-course-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-block-size: 28px;
+    border-radius: 999px;
+    padding: 0.2rem 0.7rem;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: color-mix(in oklab, var(--color-surface) 62%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-accent) 32%, var(--color-border));
+    color: var(--color-ink);
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .timeline-course-link:hover,
+  .timeline-course-link:focus-visible {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  .timeline-course-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-course-link {
+      min-block-size: 36px;
+      padding-inline: 0.85rem;
+    }
+  }
+
+  /* Scroll-driven reveal animations (subtle fade-in from the bottom on scroll) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      @keyframes tl-fade-up-year {
+        from {
+          opacity: 0;
+          translate: 0 20px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+
+      @keyframes tl-fade-up-card {
+        from {
+          opacity: 0;
+          translate: 0 28px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+
+      .timeline-item {
+        view-timeline: --tl-item block;
+      }
+
+      .timeline-year {
+        animation: tl-fade-up-year 1ms linear both;
+      }
+
+      .timeline-card {
+        animation: tl-fade-up-card 1ms linear both;
+      }
+
+      /* Separate selector prevents Lightning CSS from folding animation-timeline into `animation` shorthand */
+      [data-timeline-item] > .timeline-year-col > .timeline-year {
+        animation-timeline: --tl-item;
+        animation-range: entry 8% cover 22%;
+      }
+
+      [data-timeline-item] > .timeline-card {
+        animation-timeline: --tl-item;
+        animation-range: entry 12% cover 25%;
+      }
+    }
+
+    /* IntersectionObserver fallback when CSS view() timelines are unsupported */
+    .timeline-section.is-io-reveal .timeline-item:not(.is-revealed) .timeline-year {
+      opacity: 0;
+      translate: 0 20px;
+    }
+
+    .timeline-section.is-io-reveal .timeline-item:not(.is-revealed) .timeline-card {
+      opacity: 0;
+      translate: 0 28px;
+    }
+
+    .timeline-section.is-io-reveal .timeline-year,
+    .timeline-section.is-io-reveal .timeline-card {
+      transition:
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        translate 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease,
+        color 240ms ease;
+    }
+  }
+</style>

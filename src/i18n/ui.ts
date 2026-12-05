@@ -33,6 +33,7 @@ export const ui = {
     "hero.link.work": "explore my selected works",
     "hero.link.interests": "ramblings and interests",
     "hero.link.testimonials": "what clients say",
+    "hero.link.listening": "what i've been listening to",
 
     "services.heading": "services",
     "services.cta": "Let's talk",
@@ -49,6 +50,20 @@ export const ui = {
     "testimonials.heading": "testimonials",
     "testimonials.kicker": "client feedback",
     "testimonials.regionLabel": "Client testimonials",
+
+    "listening.kicker": "last 7 days · listenbrainz",
+    "listening.heading": "what i've been listening to",
+    "listening.subtitle": "My 5 most played albums over the last 7 days.",
+    "listening.regionLabel": "Most played albums in the last 7 days",
+    "listening.profileLink": "View ListenBrainz profile",
+    "listening.coverAlt": "Album cover for",
+    "listening.by": "by",
+    "listening.playSingular": "play",
+    "listening.playPlural": "plays",
+    "listening.empty": "No albums recorded in the last 7 days yet — play a track on Spotify to kick it off.",
+    "listening.unavailable": "Couldn't load recent albums from ListenBrainz right now.",
+    "listening.notFound":
+      "ListenBrainz user not found — set PUBLIC_LISTENBRAINZ_USERNAME in gabVazAstro/.env to your ListenBrainz username.",
 
     "home.work.heading": "latest work",
     "home.work.cardTitle": "Selected project placeholder",
@@ -75,14 +90,13 @@ export const ui = {
     "about.title": "About | Gab Vaz",
     "about.heading": "about me",
     "about.lead":
-      "Placeholder introduction for background, experience, and approach to building for the web.",
-    "about.card1.title": "Background",
-    "about.card1.body":
-      "Placeholder copy describing web development experience across WordPress, Astro, and React.",
-    "about.card2.title": "How I work",
-    "about.card2.body":
-      "Placeholder copy outlining discovery, design collaboration, performance, and maintainability.",
-    "about.notice": "This page is a placeholder ready for final bio content.",
+      "Advertising grad turned designer who moved into tech — building fast, accessible websites optimized to rank.",
+    "about.subtitle":
+      "advertising grad turned designer who moved into tech, curious and self-taught.",
+    "about.bio.agency":
+      "Years of working in advertising agencies taught me how to unify communication, design, and technology. I sharpened my eye to deliver detailed experiences — optimized to rank, accessible, and fast.",
+    "about.bio.summary":
+      "Below is a summary of my professional journey and the courses I completed over the years.",
 
     "projects.title": "Projects | Gab Vaz",
     "projects.heading": "projects",
@@ -149,6 +163,7 @@ export const ui = {
     "hero.link.work": "explore meus projetos selecionados",
     "hero.link.interests": "ideias e interesses",
     "hero.link.testimonials": "o que dizem os clientes",
+    "hero.link.listening": "o que tenho ouvido",
 
     "services.heading": "serviços",
     "services.cta": "Vamos conversar",
@@ -165,6 +180,20 @@ export const ui = {
     "testimonials.heading": "depoimentos",
     "testimonials.kicker": "o que dizem",
     "testimonials.regionLabel": "Depoimentos de clientes",
+
+    "listening.kicker": "últimos 7 dias · listenbrainz",
+    "listening.heading": "o que tenho ouvido",
+    "listening.subtitle": "Meus 5 álbuns mais ouvidos nos últimos 7 dias.",
+    "listening.regionLabel": "Álbuns mais ouvidos nos últimos 7 dias",
+    "listening.profileLink": "Ver perfil no ListenBrainz",
+    "listening.coverAlt": "Capa do álbum",
+    "listening.by": "de",
+    "listening.playSingular": "play",
+    "listening.playPlural": "plays",
+    "listening.empty": "Nenhum álbum registrado nos últimos 7 dias ainda — dê play no Spotify para começar.",
+    "listening.unavailable": "Não foi possível carregar os álbuns recentes do ListenBrainz agora.",
+    "listening.notFound":
+      "Usuário do ListenBrainz não encontrado — defina PUBLIC_LISTENBRAINZ_USERNAME em gabVazAstro/.env com seu usuário do ListenBrainz.",
 
     "home.work.heading": "últimos trabalhos",
     "home.work.cardTitle": "Projeto em destaque (placeholder)",
@@ -192,14 +221,13 @@ export const ui = {
     "about.title": "Sobre | Gab Vaz",
     "about.heading": "sobre mim",
     "about.lead":
-      "Introdução placeholder sobre trajetória, experiência e abordagem no desenvolvimento web.",
-    "about.card1.title": "Trajetória",
-    "about.card1.body":
-      "Texto placeholder descrevendo experiência em desenvolvimento web com WordPress, Astro e React.",
-    "about.card2.title": "Como trabalho",
-    "about.card2.body":
-      "Texto placeholder detalhando descoberta, colaboração com design, performance e manutenção.",
-    "about.notice": "Esta página é um placeholder pronto para receber a biografia final.",
+      "Publicitário que virou designer e migrou para tecnologia — entregando sites detalhados, rápidos, acessíveis e otimizados para ranquear.",
+    "about.subtitle":
+      "publicitário que virou designer e migrou para tecnologia, curioso e auto-didata.",
+    "about.bio.agency":
+      "Alguns anos de agência de publicidade me ensinaram a unificar comunicação, design e tecnologia. Afiei o olhar para entregar uma experiência detalhada, otimizada para ranquear, com acessibilidade e velocidade.",
+    "about.bio.summary":
+      "Abaixo um resumo da minha trajetória profissional e os cursos que fiz durante esses anos.",
 
     "projects.title": "Projetos | Gab Vaz",
     "projects.heading": "projetos",

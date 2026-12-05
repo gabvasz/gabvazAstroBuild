@@ -1,8 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Container from "../components/Container.astro";
-import ItemCard from "../components/ItemCard.astro";
-import Notice from "../components/Notice.astro";
+import CvDownload from "../components/CvDownload.astro";
+import Timeline from "../components/Timeline.astro";
 import { getLangFromUrl, useTranslations } from "../i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
@@ -11,22 +11,90 @@ const t = useTranslations(lang);
 
 <Layout title={t("about.title")} description={t("about.lead")}>
   <main>
-    <Container class="space-y-8 pt-28 pb-16">
-      <div class="space-y-3">
+    <Container class="space-y-10 pt-28 pb-28">
+      <header class="about-intro space-y-4">
         <h1>{t("about.heading")}</h1>
-        <p class="max-w-[60ch] text-muted">{t("about.lead")}</p>
-      </div>
 
-      <div class="grid gap-3.5 md:grid-cols-2">
-        <ItemCard title={t("about.card1.title")} number="01">
-          {t("about.card1.body")}
-        </ItemCard>
-        <ItemCard title={t("about.card2.title")} number="02">
-          {t("about.card2.body")}
-        </ItemCard>
-      </div>
+        <p class="max-w-[62ch] text-body-lg text-ink/90">
+          {t("about.subtitle")}
+        </p>
 
-      <Notice>{t("about.notice")}</Notice>
+        <div class="max-w-[65ch] space-y-3.5 text-muted">
+          {
+            lang === "pt-br" ? (
+              <p>
+                Sou formado em Publicidade e Propaganda pela{" "}
+                <a
+                  href="https://www.pucpr.br/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  PUC-PR
+                </a>
+                , e fiz uma formação continuada em Transmídia Design na{" "}
+                <a
+                  href="https://www.fontys.nl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  Fontys
+                </a>
+                .
+              </p>
+            ) : (
+              <p>
+                I hold a degree in Advertising from{" "}
+                <a
+                  href="https://www.pucpr.br/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  PUC-PR
+                </a>
+                , and completed continuing education in Transmedia Design at{" "}
+                <a
+                  href="https://www.fontys.nl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="about-link"
+                >
+                  Fontys
+                </a>
+                .
+              </p>
+            )
+          }
+
+          <p>{t("about.bio.agency")}</p>
+          <p>{t("about.bio.summary")}</p>
+        </div>
+
+        <CvDownload />
+      </header>
+
+      <Timeline />
     </Container>
   </main>
 </Layout>
+
+<style>
+  .about-link {
+    font-weight: 600;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 65%, transparent);
+    text-underline-offset: 4px;
+    transition:
+      color 180ms ease,
+      text-decoration-color 180ms ease;
+  }
+
+  .about-link:hover,
+  .about-link:focus-visible {
+    color: var(--color-accent-ink);
+    text-decoration-color: var(--color-accent);
+  }
+</style>

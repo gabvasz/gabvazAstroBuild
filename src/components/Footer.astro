@@ -7,10 +7,11 @@ const t = useTranslations(lang);
 const year = new Date().getFullYear();
 
 const links = [
-  { label: t("nav.home"), href: getLocalizedPath("/", lang) },
-  { label: t("nav.about"), href: getLocalizedPath("/about", lang) },
-  { label: t("nav.projects"), href: getLocalizedPath("/projects", lang) },
-  { label: t("nav.contact"), href: getLocalizedPath("/contact", lang) },
+  { label: "GitHub", href: "https://github.com/gabvasz/", external: true },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/gabrielouvaz/", external: true },
+  { label: "Email", href: "mailto:falacmg@gabvaz.com", external: false },
+  { label: "WhatsApp", href: "https://wa.me/5541992613270", external: true },
+  { label: "Last.fm", href: "https://www.last.fm/user/gridsemmargem", external: true },
 ];
 ---
 
@@ -28,6 +29,8 @@ const links = [
         links.map((l) => (
           <a
             href={l.href}
+            target={l.external ? "_blank" : undefined}
+            rel={l.external ? "noopener noreferrer" : undefined}
             class="transition-colors hover:text-ink"
           >
             {l.label}

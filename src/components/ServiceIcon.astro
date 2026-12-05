@@ -93,4 +93,32 @@ const { shape, size = 36, class: className } = Astro.props;
       <rect x="194" y="190" width="16" height="16" fill="currentColor" stroke="none" />
     </>
   )}
+  {shape === "ai" && (
+    <>
+      <path
+        d="M104 44 Q112 114 182 122 Q112 130 104 200 Q96 130 26 122 Q96 114 104 44 Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <path
+        d="M186 28 Q190 56 218 62 Q190 68 186 96 Q182 68 154 62 Q182 56 186 28 Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <circle cx="184" cy="180" r="14" fill="currentColor" stroke="none" />
+      <circle cx="184" cy="180" r="26" stroke-width="10" />
+    </>
+  )}
+  {shape === "headless" && (
+    <>
+      <rect x="42" y="34" width="156" height="56" rx="12" stroke-width="12" />
+      <circle cx="64" cy="62" r="7" fill="currentColor" stroke="none" />
+      <circle cx="86" cy="62" r="7" fill="currentColor" stroke="none" />
+      <circle cx="108" cy="62" r="7" fill="currentColor" stroke="none" />
+      <path d="M88 90 V150 M152 90 V150 M88 120 H152" stroke-width="11" />
+      <circle cx="120" cy="120" r="12" fill="currentColor" stroke="none" />
+      <rect x="42" y="150" width="156" height="56" rx="12" stroke-width="12" />
+      <rect x="64" y="172" width="84" height="12" rx="4" fill="currentColor" stroke="none" />
+    </>
+  )}
 </svg>

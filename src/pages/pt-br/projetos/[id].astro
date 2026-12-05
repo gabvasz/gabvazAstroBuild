@@ -1,0 +1,22 @@
+---
+import ProjectDetailPage from "../../../views/ProjectDetailPage.astro";
+import { getProjects, type Project } from "../../../data/projects";
+
+export function getStaticPaths() {
+  const projects = getProjects("pt-br");
+  return projects.map((project, index) => ({
+    params: { id: project.id },
+    props: { project, index, total: projects.length },
+  }));
+}
+
+type Props = {
+  project: Project;
+  index: number;
+  total: number;
+};
+
+const { project, index, total } = Astro.props;
+---
+
+<ProjectDetailPage project={project} index={index} total={total} />

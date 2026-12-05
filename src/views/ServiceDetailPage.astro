@@ -2,7 +2,6 @@
 import Layout from "../layouts/Layout.astro";
 import Container from "../components/Container.astro";
 import ItemCard from "../components/ItemCard.astro";
-import Notice from "../components/Notice.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import { getServices, type Service } from "../data/services";
 import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
@@ -21,7 +20,7 @@ const otherServices = getServices(lang).filter((s) => s.id !== service.id);
 const stepLabel = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
 ---
 
-<Layout title={`${service.title} | ${t("site.title")}`} description={service.description}>
+<Layout title={`${service.title} | ${t("site.name")}`} description={service.description}>
   <main>
     <Container class="space-y-8 pt-28 pb-16">
       <nav>
@@ -66,8 +65,6 @@ const stepLabel = `${String(index + 1).padStart(2, "0")} / ${String(total).padSt
           {service.processNote}
         </ItemCard>
       </div>
-
-      <Notice>{t("services.detail.notice")}</Notice>
 
       <section class="space-y-3 pt-2">
         <h2>{t("services.detail.otherServices")}</h2>

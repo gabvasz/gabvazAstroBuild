@@ -152,7 +152,9 @@ const totalLabel = String(services.length).padStart(2, "0");
       | "seo"
       | "frameworks"
       | "tracking"
-      | "brand";
+      | "brand"
+      | "ai"
+      | "headless";
   };
 
   const scene = document.querySelector<HTMLElement>("[data-services-scene]");
@@ -337,6 +339,64 @@ const totalLabel = String(services.length).padStart(2, "0");
             c.stroke();
             c.fillRect(30, 190, 16, 16);
             c.fillRect(194, 190, 16, 16);
+            break;
+          }
+          case "ai": {
+            // Neural AI sparkles + node
+            c.beginPath();
+            c.moveTo(104, 44);
+            c.quadraticCurveTo(112, 114, 182, 122);
+            c.quadraticCurveTo(112, 130, 104, 200);
+            c.quadraticCurveTo(96, 130, 26, 122);
+            c.quadraticCurveTo(96, 114, 104, 44);
+            c.closePath();
+            c.fill();
+
+            c.beginPath();
+            c.moveTo(186, 28);
+            c.quadraticCurveTo(190, 56, 218, 62);
+            c.quadraticCurveTo(190, 68, 186, 96);
+            c.quadraticCurveTo(182, 68, 154, 62);
+            c.quadraticCurveTo(182, 56, 186, 28);
+            c.closePath();
+            c.fill();
+
+            c.beginPath();
+            c.arc(184, 180, 14, 0, Math.PI * 2);
+            c.fill();
+            c.lineWidth = 10;
+            c.beginPath();
+            c.arc(184, 180, 26, 0, Math.PI * 2);
+            c.stroke();
+            break;
+          }
+          case "headless": {
+            // Decoupled frontend + CMS API node
+            c.lineWidth = 12;
+            c.strokeRect(42, 34, 156, 56);
+            [64, 86, 108].forEach((cx) => {
+              c.beginPath();
+              c.arc(cx, 62, 7, 0, Math.PI * 2);
+              c.fill();
+            });
+
+            c.lineWidth = 11;
+            c.beginPath();
+            c.moveTo(88, 90);
+            c.lineTo(88, 150);
+            c.moveTo(152, 90);
+            c.lineTo(152, 150);
+            c.moveTo(88, 120);
+            c.lineTo(152, 120);
+            c.stroke();
+
+            c.beginPath();
+            c.arc(120, 120, 12, 0, Math.PI * 2);
+            c.fill();
+
+            c.lineWidth = 12;
+            c.strokeRect(42, 150, 156, 56);
+            c.fillRect(64, 172, 84, 12);
             break;
           }
         }

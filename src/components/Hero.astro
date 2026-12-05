@@ -9,6 +9,9 @@ interface Link {
 interface Props {
   greeting?: string;
   title: string;
+  titlePrefix?: string;
+  titleWords?: string[];
+  titleSuffix?: string;
   subtitle?: string;
   links?: Link[];
   navLabel?: string;
@@ -20,11 +23,16 @@ const t = useTranslations(lang);
 const {
   greeting,
   title,
+  titlePrefix,
+  titleWords,
+  titleSuffix,
   subtitle,
   links = [],
   navLabel = t("hero.navLabel"),
   class: className = "min-h-svh py-28",
 } = Astro.props;
+
+const hasRotatingWords = Boolean(titleWords && titleWords.length > 0);
 ---
 
 <section
@@ -43,7 +51,28 @@ const {
     }
 
     <h1 class="hero-in mt-2 text-[clamp(44px,9vw,96px)] leading-[1]" style="--d:120ms">
-      {title}
+      {
+        hasRotatingWords ? (
+          <>
+            <span class="sr-only">
+              {[titlePrefix, titleWords![0], titleSuffix].filter(Boolean).join(" ")}
+            </span>
+            <span aria-hidden="true">
+              {titlePrefix ? `${titlePrefix} ` : ""}
+              <span
+                class="hero-verb"
+                data-hero-verb
+                data-words={JSON.stringify(titleWords)}
+              >
+                {titleWords![0]}
+              </span>
+              {titleSuffix ? ` ${titleSuffix}` : ""}
+            </span>
+          </>
+        ) : (
+          title
+        )
+      }
     </h1>
 
     {
@@ -77,12 +106,144 @@ const {
   </div>
 </section>
 
+<script>
+  const ASCII_CHARS = "#%&*+=<>/\\";
+  const HOLD_MS = 2000;
+  const SCRAMBLE_MS = 100;
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  document.querySelectorAll<HTMLElement>("[data-hero-verb]").forEach((el) => {
+    let words: string[] = [];
+    try {
+      words = JSON.parse(el.dataset.words || "[]");
+    } catch {
+      words = [];
+    }
+    if (words.length < 2) return;
+
+    let index = 0;
+    let rafId = 0;
+    let timerId: number | undefined;
+    let isVisible = true;
+    let isHidden = document.hidden;
+
+    function stopScramble() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      el.classList.remove("is-scrambling");
+    }
+
+    function clearTimer() {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+        timerId = undefined;
+      }
+    }
+
+    function scrambleTo(target: string, durationMs: number) {
+      stopScramble();
+      const len = target.length;
+      const start = performance.now();
+      el.classList.add("is-scrambling");
+
+      function frame(now: number) {
+        const ratio = Math.min(1, (now - start) / durationMs);
+        const lockedCount = Math.floor(ratio * len);
+
+        let out = "";
+        for (let i = 0; i < len; i++) {
+          const ch = target[i];
+          if (ch === " " || ch === "\n") {
+            out += ch;
+          } else if (i < lockedCount) {
+            out += ch;
+          } else {
+            out += ASCII_CHARS[Math.floor(Math.random() * ASCII_CHARS.length)];
+          }
+        }
+        el.textContent = out;
+
+        if (ratio < 1) {
+          rafId = requestAnimationFrame(frame);
+        } else {
+          el.textContent = target;
+          el.classList.remove("is-scrambling");
+          rafId = 0;
+        }
+      }
+
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function scheduleNext() {
+      clearTimer();
+      if (reducedMotionQuery.matches || !isVisible || isHidden) return;
+      timerId = window.setTimeout(() => {
+        if (reducedMotionQuery.matches || !isVisible || isHidden) return;
+        index = (index + 1) % words.length;
+        scrambleTo(words[index], SCRAMBLE_MS);
+        scheduleNext();
+      }, HOLD_MS);
+    }
+
+    function resetMotionState() {
+      if (reducedMotionQuery.matches) {
+        clearTimer();
+        stopScramble();
+        el.textContent = words[index];
+      } else {
+        scheduleNext();
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isVisible = entry ? entry.isIntersecting : true;
+        if (isVisible && !isHidden) {
+          scheduleNext();
+        } else {
+          clearTimer();
+          stopScramble();
+          el.textContent = words[index];
+        }
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+
+    document.addEventListener("visibilitychange", () => {
+      isHidden = document.hidden;
+      if (isHidden) {
+        clearTimer();
+        stopScramble();
+        el.textContent = words[index];
+      } else {
+        scheduleNext();
+      }
+    });
+
+    reducedMotionQuery.addEventListener("change", resetMotionState);
+    scheduleNext();
+  });
+</script>
+
 <style>
   .hero-in {
     opacity: 0;
     transform: translateY(10px);
     animation: hero-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
     animation-delay: var(--d, 0ms);
+  }
+  .hero-verb {
+    display: inline-block;
+  }
+  .hero-verb.is-scrambling {
+    font-family: var(--font-mono);
+    font-size: 0.72em;
+    letter-spacing: -0.02em;
   }
   @keyframes hero-in {
     to {

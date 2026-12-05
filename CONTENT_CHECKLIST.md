@@ -7,7 +7,7 @@ Use this checklist to replace all placeholder copy, media, links, and configurat
 ## 1. Global Config & SEO
 
 - **Production site URL** — `astro.config.mjs`
-  - Add `site: "https://yourdomain.com"` inside `defineConfig({ ... })` so canonical URLs, sitemaps, and Open Graph tags do not fall back to `http://localhost:4321`.
+  - Add `site: "https://gabvaz.com"` inside `defineConfig({ ... })` so canonical URLs, sitemaps, and Open Graph tags do not fall back to `http://localhost:4321`.
 - **Site title & meta descriptions** — `src/i18n/ui.ts`
   - `site.title` (`en` / `pt-br`)
   - `site.description` (140–160 characters summarizing your positioning in `en` and `pt-br`)
@@ -61,7 +61,7 @@ Currently configured with 7 services (`web-development`, `wordpress`, `performan
 For **each of the 7 services**, review and replace:
 1. **Title (`en` & `pt-br`)**: Keep concise (1–3 words) so the horizontal tab bar stays clean.
 2. **Short description (`en` & `pt-br`)**: 2–3 lines shown in the pinned showcase and service header.
-3. **`deliverables` (`en` & `pt-br`)**: 3–5 concrete bullet points shown under *"What's included"* / *"O que está incluído"* on `/services/<id>`.
+3. **`deliverables` (`en` & `pt-br`)**: 3–5 concrete bullet points shown under *"What's included"* / *"O que está incluído"* on `/services/<id>` and `/pt-br/servicos/<slug>`.
 4. **`processNote` (`en` & `pt-br`)**: Replace the `"Placeholder workflow: ..."` text under *"How we work"* / *"Como funciona"* with your real process, timeline, or starting scope.
 5. **Optional extras per service page**: Pricing range, FAQ items, or links to related case studies once `/projects/<id>` pages are created.
 6. **Remove placeholder notice**: Delete `<Notice>{t("services.detail.notice")}</Notice>` from `src/views/ServiceDetailPage.astro` once real copy is in place.
@@ -80,7 +80,7 @@ For **each of the 3 testimonials** (`testimonial-01`, `testimonial-02`, `testimo
 
 ---
 
-## 6. About Page (`/about` & `/pt-br/about`)
+## 6. About Page (`/about` & `/pt-br/sobre`)
 
 Files: `src/views/AboutPage.astro` and `src/i18n/ui.ts`
 
@@ -93,17 +93,17 @@ Files: `src/views/AboutPage.astro` and `src/i18n/ui.ts`
 
 ---
 
-## 7. Projects Page (`/projects` & `/pt-br/projects`)
+## 7. Projects Page (`/projects` & `/pt-br/projetos`)
 
 Files: `src/views/ProjectsPage.astro` and `src/i18n/ui.ts`
 
 - Currently displays 2 placeholder `ItemCard` blocks (`projects.card1.*`, `projects.card2.*`) plus `projects.notice`.
-- Replace with the full portfolio index (can pull directly from `getProjects(lang)` in `src/data/projects.ts`) with real summaries, tags, years, live links, and links to `/projects/<id>`.
+- Replace with the full portfolio index (can pull directly from `getProjects(lang)` in `src/data/projects.ts`) with real summaries, tags, years, live links, and links to `/projects/<id>` (or `/pt-br/projetos/<id>`).
 - Remove `<Notice>{t("projects.notice")}</Notice>` from `src/views/ProjectsPage.astro`.
 
 ---
 
-## 8. Contact Page (`/contact` & `/pt-br/contact`)
+## 8. Contact Page (`/contact` & `/pt-br/contato`)
 
 Files: `src/views/ContactPage.astro` and `src/i18n/ui.ts`
 
@@ -122,7 +122,7 @@ Files: `src/views/ContactPage.astro` and `src/i18n/ui.ts`
   - `src/components/SkillsGraph.astro`
   - `src/data/skills.ts`
   - `src/views/SkillDetailPage.astro`
-  - `src/pages/skills/[id].astro` and `src/pages/pt-br/skills/[id].astro`
+  - `src/pages/skills/[id].astro` and `src/pages/pt-br/habilidades/[slug].astro`
   - Unused `d3-hierarchy`, `d3-selection`, `d3-transition`, and `@types/d3-*` packages in `package.json`
 - **Unused Astro starter leftovers**:
   - `src/components/Welcome.astro`

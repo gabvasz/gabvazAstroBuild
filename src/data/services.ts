@@ -1,3 +1,4 @@
+import { getServiceSlug } from "../i18n/routes";
 import { defaultLang, getLocalizedPath, type Lang } from "../i18n/ui";
 
 export type ServiceShape =
@@ -7,10 +8,13 @@ export type ServiceShape =
   | "seo"
   | "frameworks"
   | "tracking"
-  | "brand";
+  | "brand"
+  | "ai"
+  | "headless";
 
 export type Service = {
   id: string;
+  slug: string;
   title: string;
   description: string;
   shape: ServiceShape;
@@ -54,9 +58,9 @@ const localizedServices: LocalizedService[] = [
       ],
     },
     processNote: {
-      en: "Placeholder workflow: discovery and content mapping, interactive prototype review, production build, and documented handoff.",
+      en: "We map out goals and content together, then I handle design alignment, build, QA, and launch end-to-end with documented handoff.",
       "pt-br":
-        "Fluxo placeholder: alinhamento e mapa de conteúdo, revisão em staging interativo, build final e entrega documentada.",
+        "Alinhamos objetivos e conteúdo juntos e eu conduzo o projeto de ponta a ponta — da interface à implementação, testes e lançamento documentado.",
     },
   },
   {
@@ -67,26 +71,30 @@ const localizedServices: LocalizedService[] = [
       "pt-br": "WordPress",
     },
     description: {
-      en: "Custom themes, Gutenberg blocks, ACF Pro content models, and WooCommerce stores built without bloated page builders.",
+      en: "Custom themes, Gutenberg blocks or Elementor builds, ACF content structures, and plugins engineered for easy editing.",
       "pt-br":
-        "Temas sob medida, blocos Gutenberg, modelos de conteúdo com ACF Pro e lojas WooCommerce sem page builders pesados.",
+        "Temas próprios, blocos Gutenberg ou Elementor, estruturas de conteúdo em ACF e plugins sob medida para editar com facilidade.",
     },
     deliverables: {
       en: [
-        "Custom theme and native Gutenberg blocks tailored for your team",
-        "Structured ACF Pro fields, custom post types, and options pages",
-        "WooCommerce store setup, custom checkout flows, and plugin hygiene",
+        "Custom themes and block patterns (Gutenberg or Elementor)",
+        "Custom post types and ACF content structures",
+        "Custom plugins and REST API integrations",
+        "Agentic AI and automation workflows for WordPress",
+        "Migrations, forms and editor training",
       ],
       "pt-br": [
-        "Tema próprio e blocos Gutenberg nativos pensados para a equipe editar fácil",
-        "Campos estruturados com ACF Pro, post types e páginas de opções",
-        "Configuração WooCommerce, fluxos de checkout sob medida e base enxuta",
+        "Temas personalizados e block patterns (Gutenberg ou Elementor)",
+        "Custom post types e estruturas de conteúdo com ACF",
+        "Plugins personalizados e integrações via REST API",
+        "Agentic AI e fluxos de automação para WordPress",
+        "Migrações, formulários e treinamento para editores",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: content-model planning, clean theme engineering in staging, editor training, and ongoing maintenance options.",
+      en: "I plan the structure with you, build the theme and plugins, then train your team to manage it without developer help.",
       "pt-br":
-        "Fluxo placeholder: modelagem de conteúdo, desenvolvimento limpo em staging, treinamento de editores e plano opcional de manutenção.",
+        "Planejo a estrutura com você, desenvolvo o tema e os plugins e treino sua equipe para gerenciar o site sem depender de um desenvolvedor.",
     },
   },
   {
@@ -97,26 +105,30 @@ const localizedServices: LocalizedService[] = [
       "pt-br": "Performance",
     },
     description: {
-      en: "Core Web Vitals optimization, asset pipelines, caching, and lean islands so every page loads fast on real mobile devices.",
+      en: "Faster load times and better Core Web Vitals through image, code, caching and database optimization.",
       "pt-br":
-        "Otimização de Core Web Vitals, pipeline de ativos, cache e islands enxutas para carregamento rápido em dispositivos móveis.",
+        "Carregamento mais rápido e melhores Core Web Vitals com otimização de imagens, código, cache e banco de dados.",
     },
     deliverables: {
       en: [
-        "LCP, INP, and CLS bottleneck audit with prioritized fixes",
-        "Image, font, and JavaScript bundle optimization",
-        "Caching, CDN headers, and before/after benchmark report",
+        "Performance audit with prioritized fixes",
+        "Image, font and asset optimization",
+        "Caching and CDN setup",
+        "Database and plugin cleanup",
+        "Before-and-after Core Web Vitals report",
       ],
       "pt-br": [
-        "Auditoria de gargalos de LCP, INP e CLS com plano de ação priorizado",
-        "Otimização de imagens, fontes e redução de JavaScript no carregamento",
-        "Ajustes de cache, CDN e relatório comparativo de antes e depois",
+        "Auditoria de performance com correções priorizadas",
+        "Otimização de imagens, fontes e arquivos",
+        "Configuração de cache e CDN",
+        "Limpeza de banco de dados e plugins",
+        "Relatório de Core Web Vitals antes e depois",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: field and lab baseline audit, targeted code and asset improvements, and post-deploy Core Web Vitals verification.",
+      en: "I measure first, fix what matters most, then measure again so you can see the difference.",
       "pt-br":
-        "Fluxo placeholder: diagnóstico em campo e laboratório, otimizações cirúrgicas em código e ativos, e validação pós-publicação.",
+        "Meço primeiro, corrijo o que mais pesa e meço de novo para você ver a diferença.",
     },
   },
   {
@@ -127,26 +139,30 @@ const localizedServices: LocalizedService[] = [
       "pt-br": "SEO",
     },
     description: {
-      en: "Technical SEO foundations: clean crawlable structure, schema markup, metadata discipline, and search-ready site architecture.",
+      en: "Technical SEO and structured data that help search engines and AI assistants understand, rank and cite your pages.",
       "pt-br":
-        "Fundamentos de SEO técnico: estrutura rastreável, dados estruturados, metadados consistentes e arquitetura pronta para busca.",
+        "SEO técnico e dados estruturados que ajudam buscadores e assistentes de IA a entender, ranquear e citar suas páginas.",
     },
     deliverables: {
       en: [
-        "Technical crawlability, sitemap, canonicals, and redirect hygiene",
-        "JSON-LD structured data and Open Graph / metadata templates",
-        "Semantic heading hierarchy and internal linking cleanup",
+        "Technical SEO audit and action plan",
+        "Metadata, canonical URLs and sitemap setup",
+        "JSON-LD structured data (schema)",
+        "Redirects and content migration without losing rankings",
+        "Search Console setup and reporting",
       ],
       "pt-br": [
-        "Saúde técnica de rastreamento, sitemaps, canonicals e redirecionamentos",
-        "Dados estruturados JSON-LD e templates de metadados / Open Graph",
-        "Hierarquia semântica de títulos e organização de links internos",
+        "Auditoria de SEO técnico e plano de ação",
+        "Metadados, URLs canônicas e configuração de sitemap",
+        "Dados estruturados JSON-LD (schema)",
+        "Redirecionamentos e migração de conteúdo sem perder posições",
+        "Configuração e relatórios do Search Console",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: Search Console and crawl review, schema & metadata implementation, and clean migration safeguards.",
+      en: "We begin with an audit, then I fix technical issues by impact, add structured data and track results in Search Console.",
       "pt-br":
-        "Fluxo placeholder: revisão de Search Console e rastreamento, implementação de schema e metadados, e proteção em migrações.",
+        "Começamos com uma auditoria, depois corrijo os problemas técnicos por impacto, adiciono dados estruturados e acompanho os resultados no Search Console.",
     },
   },
   {
@@ -157,86 +173,166 @@ const localizedServices: LocalizedService[] = [
       "pt-br": "Frameworks JavaScript",
     },
     description: {
-      en: "Interactive interfaces and applications powered by Astro, React, TypeScript, and Next.js when a project calls for rich state.",
+      en: "Modern web apps and sites built with React, Next.js, Astro and TypeScript, with fast rendering, clean architecture and SEO in mind.",
       "pt-br":
-        "Interfaces interativas e aplicações com Astro, React, TypeScript e Next.js quando o projeto exige interatividade rica.",
+        "Aplicações e sites modernos com React, Next.js, Astro e TypeScript, com renderização rápida, arquitetura limpa e foco em SEO.",
     },
     deliverables: {
       en: [
-        "Type-safe React, TypeScript, Next.js, or Astro islands architecture",
-        "Accessible UI components with predictable state and keyboard support",
-        "API integrations, headless CMS connections, and static/SSR deployment",
+        "React, Next.js and Astro sites and web apps",
+        "Type-safe code with TypeScript",
+        "Component libraries and design system implementation",
+        "Server-side rendering or static generation, plus API and CMS integrations",
+        "Deployment setup with GitHub and CI/CD",
       ],
       "pt-br": [
-        "Arquitetura tipada em React, TypeScript, Next.js ou Astro islands",
-        "Componentes acessíveis com estado previsível e suporte a teclado",
-        "Integrações com APIs, CMS headless e deploy estático ou SSR",
+        "Sites e aplicações web com React, Next.js e Astro",
+        "Código tipado com TypeScript",
+        "Bibliotecas de componentes e implementação de design system",
+        "Renderização no servidor ou geração estática, mais integrações com APIs e CMS",
+        "Configuração de deploy com GitHub e CI/CD",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: architecture selection (islands vs full app), modular component build, and automated build verification.",
+      en: "We define the architecture together, I build in short steps with previews on a staging URL, then deploy and hand over the repository.",
       "pt-br":
-        "Fluxo placeholder: definição de arquitetura (islands ou SPA/SSR), construção modular de componentes e verificação automatizada.",
+        "Definimos a arquitetura juntos, desenvolvo em etapas curtas com prévias em um endereço de testes, publico e entrego o repositório.",
     },
   },
   {
-    id: "tracking",
+    id: "analytics-tagging",
     shape: "tracking",
     title: {
-      en: "Tracking",
-      "pt-br": "Rastreamento",
+      en: "Analytics & Tagging",
+      "pt-br": "Analytics e Tagging",
     },
     description: {
-      en: "Reliable GA4, Google Tag Manager, conversion events, and CRM integrations so marketing decisions rest on clean data.",
+      en: "Reliable tracking with GA4 and Google Tag Manager, so you can see what drives leads and sales.",
       "pt-br":
-        "GA4, Google Tag Manager, eventos de conversão e integrações com CRM para decisões de marketing baseadas em dados confiáveis.",
+        "Rastreamento confiável com GA4 e Google Tag Manager, para você ver o que gera leads e vendas.",
     },
     deliverables: {
       en: [
-        "Structured GA4 & Google Tag Manager container and dataLayer setup",
-        "Form submission, lead, and ecommerce conversion event validation",
-        "Consent-aware tag governance and CRM / webhook lead routing",
+        "Tracking plan and event setup in GA4",
+        "Google Tag Manager container and tags",
+        "Conversion tracking for forms, calls and WhatsApp clicks",
+        "Marketing integrations (Meta, Google Ads, HubSpot)",
+        "Dashboards and a short handoff guide",
       ],
       "pt-br": [
-        "Estruturação de GA4, Google Tag Manager e camada de dados (dataLayer)",
-        "Validação de eventos de formulário, leads e conversões de e-commerce",
-        "Governança de tags com consentimento e envio de leads para CRM",
+        "Plano de rastreamento e eventos no GA4",
+        "Contêiner e tags no Google Tag Manager",
+        "Rastreamento de conversões em formulários, ligações e cliques no WhatsApp",
+        "Integrações de marketing (Meta, Google Ads, HubSpot)",
+        "Dashboards e um guia curto de entrega",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: measurement plan alignment, clean dataLayer implementation, and end-to-end event QA in preview mode.",
+      en: "We agree on what to measure, I set up and test every tag, and I confirm the data is clean before handoff.",
       "pt-br":
-        "Fluxo placeholder: plano de mensuração, implementação limpa do dataLayer e validação ponta a ponta antes de publicar.",
+        "Definimos o que medir, configuro e testo cada tag e confirmo que os dados estão limpos antes da entrega.",
     },
   },
   {
-    id: "brand-design",
+    id: "brand-identity",
     shape: "brand",
     title: {
-      en: "Brand Design",
-      "pt-br": "Design de Marca",
+      en: "Brand Identity",
+      "pt-br": "Identidade Visual",
     },
     description: {
-      en: "Visual identity, typography systems, and design tokens that translate seamlessly from brand guidelines into living UI.",
+      en: "Brand identities built from scratch: logo, colors, typography and tone of voice, so your business looks and sounds consistent everywhere.",
       "pt-br":
-        "Identidade visual, sistemas tipográficos e tokens de design que passam com naturalidade do guia de marca para interfaces vivas.",
+        "Identidades visuais criadas do zero: logo, cores, tipografia e tom de voz, para o seu negócio ter uma imagem consistente em todos os canais.",
     },
     deliverables: {
       en: [
-        "Core visual direction, color palette, and accessible contrast tokens",
-        "Typographic hierarchy and reusable UI component styling",
-        "Brand-to-web guidelines ready for future pages and campaigns",
+        "Logo design with variations (horizontal, icon, monochrome)",
+        "Color palette with usage rules",
+        "Typography selection and hierarchy",
+        "Brand tone of voice and messaging guidelines",
+        "Brand guide (PDF) with files ready to use",
       ],
       "pt-br": [
-        "Direção visual, paleta de cores e tokens com contraste acessível",
-        "Hierarquia tipográfica e sistema de estilo para componentes reutilizáveis",
-        "Guia prático de marca aplicada à web pronto para novas páginas",
+        "Criação de logo com variações (horizontal, ícone, monocromática)",
+        "Paleta de cores com regras de uso",
+        "Seleção de tipografia e hierarquia",
+        "Tom de voz e diretrizes de comunicação da marca",
+        "Guia de marca (PDF) com arquivos prontos para uso",
       ],
     },
     processNote: {
-      en: "Placeholder workflow: visual exploration, typography and token system definition, and direct implementation in code.",
+      en: "It starts with your business, audience and goals. I present concepts, refine the one you choose and deliver a complete brand guide.",
       "pt-br":
-        "Fluxo placeholder: exploração visual, definição de tipografia e tokens de cor, e aplicação direta em código.",
+        "Tudo começa pelo seu negócio, público e objetivos. Apresento conceitos, refino o escolhido e entrego um guia de marca completo.",
+    },
+  },
+  {
+    id: "ai-automation",
+    shape: "ai",
+    title: {
+      en: "AI & Automation",
+      "pt-br": "IA e Automação",
+    },
+    description: {
+      en: "AI agents and automations that secure, monitor and support your website, so problems are caught early and routine work runs on its own.",
+      "pt-br":
+        "Agentes de IA e automações que protegem, monitoram e dão suporte ao seu site, para que problemas sejam detectados cedo e o trabalho de rotina rode sozinho.",
+    },
+    deliverables: {
+      en: [
+        "Security automation: automated backups, updates, malware scans and login protection",
+        "Uptime, performance and error monitoring with instant alerts (email or WhatsApp)",
+        "Agentic AI workflows that triage issues, check logs and suggest fixes for approval",
+        "AI assistants and chatbots trained on your content to support visitors and your team",
+        "Automations between forms, CRM (HubSpot), email and WhatsApp",
+      ],
+      "pt-br": [
+        "Automação de segurança: backups automáticos, atualizações, varreduras de malware e proteção de login",
+        "Monitoramento de disponibilidade, desempenho e erros com alertas imediatos (e-mail ou WhatsApp)",
+        "Fluxos de Agentic AI que triam problemas, analisam logs e sugerem correções para aprovação",
+        "Assistentes e chatbots de IA treinados no seu conteúdo para apoiar visitantes e sua equipe",
+        "Automações entre formulários, CRM (HubSpot), e-mail e WhatsApp",
+      ],
+    },
+    processNote: {
+      en: "I review your site's risks, set up the automations and alerts, and test them with real scenarios. A person approves any change before it goes live.",
+      "pt-br":
+        "Analiso os riscos do seu site, configuro as automações e alertas e testo com cenários reais. Uma pessoa aprova qualquer mudança antes de ir ao ar.",
+    },
+  },
+  {
+    id: "headless-wordpress",
+    shape: "headless",
+    title: {
+      en: "Headless WordPress",
+      "pt-br": "WordPress Headless",
+    },
+    description: {
+      en: "WordPress as a content backend with a fast Next.js or Astro frontend, so editors keep a familiar dashboard and visitors get a faster site.",
+      "pt-br":
+        "WordPress como backend de conteúdo com um frontend rápido em Next.js ou Astro, para os editores manterem o painel que já conhecem e os visitantes terem um site mais rápido.",
+    },
+    deliverables: {
+      en: [
+        "Headless architecture planning (WordPress with Next.js or Astro)",
+        "Content models with custom post types and ACF",
+        "REST API or WPGraphQL setup",
+        "Frontend with server-side rendering or static generation, built for SEO",
+        "Previews, deployment and editor training",
+      ],
+      "pt-br": [
+        "Planejamento de arquitetura headless (WordPress com Next.js ou Astro)",
+        "Modelos de conteúdo com custom post types e ACF",
+        "Configuração de REST API ou WPGraphQL",
+        "Frontend com renderização no servidor ou geração estática, pensado para SEO",
+        "Prévias, deploy e treinamento para editores",
+      ],
+    },
+    processNote: {
+      en: "We start by deciding whether headless is the right fit. Then I model your content, build the API and the frontend, and launch with your editors trained and ready.",
+      "pt-br":
+        "Começamos decidindo se o modelo headless é a melhor escolha. Depois modelo seu conteúdo, construo a API e o frontend, publico e treino seus editores.",
     },
   },
 ];
@@ -244,6 +340,7 @@ const localizedServices: LocalizedService[] = [
 export function getServices(lang: Lang = defaultLang): Service[] {
   return localizedServices.map((s) => ({
     id: s.id,
+    slug: getServiceSlug(s.id, lang),
     shape: s.shape,
     title: s.title[lang] ?? s.title[defaultLang],
     description: s.description[lang] ?? s.description[defaultLang],

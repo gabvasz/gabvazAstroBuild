@@ -4,7 +4,7 @@ import Hero from "../components/Hero.astro";
 import ProjectsReveal from "../components/ProjectsReveal.astro";
 import ServicesSection from "../components/ServicesSection.astro";
 import TestimonialsSection from "../components/TestimonialsSection.astro";
-import { getLangFromUrl, useTranslations } from "../i18n/ui";
+import { getLangFromUrl, heroTitleWords, useTranslations } from "../i18n/ui";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -18,6 +18,9 @@ const t = useTranslations(lang);
         class="py-28"
         greeting={t("hero.greeting")}
         title={t("hero.title")}
+        titlePrefix={t("hero.titlePrefix")}
+        titleWords={heroTitleWords[lang]}
+        titleSuffix={t("hero.titleSuffix")}
         subtitle={t("hero.subtitle")}
         navLabel={t("hero.navLabel")}
         links={[

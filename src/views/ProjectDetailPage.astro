@@ -1,0 +1,188 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/Container.astro";
+import ItemCard from "../components/ItemCard.astro";
+import Tag from "../components/Tag.astro";
+import { getProjects, type Project } from "../data/projects";
+import { getLangFromUrl, getLocalizedPath, useTranslations } from "../i18n/ui";
+
+interface Props {
+  project: Project;
+  index: number;
+  total: number;
+}
+
+const { project, index, total } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const contactHref = getLocalizedPath("/contact", lang);
+const otherProjects = getProjects(lang).filter((p) => p.id !== project.id);
+const stepLabel = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+const metaDescription = project.overview ?? project.description;
+---
+
+<Layout title={`${project.title} | ${t("site.name")}`} description={metaDescription}>
+  <main>
+    <Container class="space-y-8 pt-28 pb-16">
+      <nav>
+        <a
+          href={getLocalizedPath("/projects", lang)}
+          class="text-sm font-medium text-muted underline-offset-[6px] transition-colors hover:text-ink hover:underline hover:decoration-accent"
+        >
+          {t("projects.backToProjects")}
+        </a>
+      </nav>
+
+      <header class="space-y-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-mono text-sm font-semibold tracking-[0.08em] text-accent tabular-nums">
+            {stepLabel}
+          </span>
+          <span class="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+            {project.role}
+          </span>
+        </div>
+
+        <h1>{project.title}</h1>
+
+        {project.overview && <p class="max-w-[62ch] text-muted">{project.description}</p>}
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          {
+            project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent"
+              >
+                <span>{t("work.visitSite")}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            )
+          }
+          <a
+            href={contactHref}
+            class="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            <span>{t("projects.detail.cta")}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </header>
+
+      <div class="overflow-hidden rounded-card border border-border bg-surface/80 p-3">
+        <div class="mx-auto max-w-[420px] overflow-hidden rounded-[10px] border border-border/60 bg-black/5">
+          {
+            project.media.type === "video" ? (
+              <video
+                class="block aspect-[2/3] w-full object-cover object-top"
+                poster={project.media.poster}
+                width={project.media.width}
+                height={project.media.height}
+                aria-label={project.media.alt}
+                controls
+                muted
+                loop
+                playsinline
+                preload="metadata"
+              >
+                {project.media.webm && (
+                  <source src={project.media.webm} type="video/webm" />
+                )}
+                <source src={project.media.src} type="video/mp4" />
+                <picture>
+                  <source srcset={project.media.poster} type="image/webp" />
+                  <img
+                    src={project.media.posterFallback ?? project.media.poster}
+                    alt={project.media.alt}
+                    width={project.media.width}
+                    height={project.media.height}
+                    class="block aspect-[2/3] w-full object-cover object-top"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+              </video>
+            ) : (
+              <img
+                src={project.media.src}
+                alt={project.media.alt}
+                width={project.media.width}
+                height={project.media.height}
+                class="block aspect-[2/3] w-full object-cover object-top"
+                loading="lazy"
+                decoding="async"
+              />
+            )
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-3.5 md:grid-cols-2">
+        {
+          project.overview ? (
+            <>
+              <ItemCard title={t("projects.detail.overview")} number="01">
+                <p>{project.overview}</p>
+                <Fragment slot="tags">
+                  {project.tags.map((tag) => (
+                    <Tag>{tag}</Tag>
+                  ))}
+                </Fragment>
+              </ItemCard>
+
+              <ItemCard title={t("projects.detail.highlights")} number="02">
+                <ul class="list-disc space-y-1.5 pl-4">
+                  {project.highlights.map((item) => (
+                    <li>
+                      {item.label && <strong class="font-semibold text-ink">{item.label}: </strong>}
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              </ItemCard>
+            </>
+          ) : (
+            <>
+              <ItemCard title={t("projects.detail.highlights")} number="01">
+                <ul class="list-disc space-y-1.5 pl-4">
+                  {project.highlights.map((item) => (
+                    <li>
+                      {item.label && <strong class="font-semibold text-ink">{item.label}: </strong>}
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              </ItemCard>
+
+              <ItemCard title={t("projects.detail.stack")} number="02">
+                <ul class="list-disc space-y-1.5 pl-4">
+                  {project.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              </ItemCard>
+            </>
+          )
+        }
+      </div>
+
+      <section class="space-y-3 pt-2">
+        <h2>{t("projects.detail.otherProjects")}</h2>
+        <div class="flex flex-wrap gap-2">
+          {
+            otherProjects.map((p) => (
+              <a
+                href={p.href}
+                class="rounded-full border border-border bg-surface/70 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent"
+              >
+                {p.title}
+              </a>
+            ))
+          }
+        </div>
+      </section>
+    </Container>
+  </main>
+</Layout>

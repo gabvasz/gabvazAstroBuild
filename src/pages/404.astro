@@ -1,0 +1,49 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Container from "../components/Container.astro";
+import { ui } from "../i18n/ui";
+---
+
+<Layout title={ui.en["notFound.title"]} description={ui.en["notFound.body"]}>
+  <script slot="head" is:inline>
+    (function () {
+      var path = window.location.pathname;
+      try {
+        path = decodeURIComponent(path);
+      } catch (e) {}
+      var clean = path
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      if (/^\/(sobre|projetos|contato|servicos)(\/|$)/.test(clean)) {
+        window.location.replace("/pt-br" + clean + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+
+  <main>
+    <Container class="space-y-8 pt-32 pb-20">
+      <div class="space-y-4">
+        <span class="font-mono text-sm font-semibold tracking-[0.08em] text-accent">404</span>
+        <h1>{ui.en["notFound.heading"]}</h1>
+        <p class="max-w-[56ch] text-muted">{ui.en["notFound.body"]}</p>
+        <p class="max-w-[56ch] text-sm text-muted">{ui["pt-br"]["notFound.body"]}</p>
+      </div>
+
+      <div class="flex flex-wrap gap-3 pt-2">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+        >
+          {ui.en["notFound.backHome"]}
+        </a>
+        <a
+          href="/pt-br/"
+          class="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent"
+        >
+          {ui["pt-br"]["notFound.backHome"]}
+        </a>
+      </div>
+    </Container>
+  </main>
+</Layout>

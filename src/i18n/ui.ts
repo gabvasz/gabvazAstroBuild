@@ -1,3 +1,5 @@
+import { translateRoutePath } from "./routes";
+
 export const languages = {
   en: "English",
   "pt-br": "Português (Brasil)",
@@ -8,9 +10,10 @@ export const defaultLang: Lang = "en";
 
 export const ui = {
   en: {
-    "site.title": "Gab Vaz",
+    "site.name": "Gab Vaz",
+    "site.title": "Gab Vaz – Web Developer & Designer",
     "site.description":
-      "Web developer portfolio — WordPress, JavaScript frameworks, Astro, and AI automation.",
+      "Gab Vaz is a web developer and designer who builds fast, responsive websites that rank on Google and turn visitors into customers. See my work.",
     "nav.label": "Main navigation",
     "nav.home": "Home",
     "nav.about": "About",
@@ -22,11 +25,12 @@ export const ui = {
 
     "hero.greeting": "hey i'm gab vaz",
     "hero.title": "i build websites",
-    "hero.subtitle": "welcome to my portfolio",
+    "hero.titlePrefix": "i",
+    "hero.titleSuffix": "websites",
+    "hero.subtitle": "fast, responsive sites that rank and convert",
     "hero.navLabel": "Page sections",
-    "hero.link.skills": "explore my skills",
     "hero.link.services": "explore my services",
-    "hero.link.work": "explore my latest work",
+    "hero.link.work": "explore my selected works",
     "hero.link.interests": "ramblings and interests",
     "hero.link.testimonials": "what clients say",
 
@@ -46,14 +50,6 @@ export const ui = {
     "testimonials.kicker": "client feedback",
     "testimonials.regionLabel": "Client testimonials",
 
-    "skills.heading": "explore my skills",
-    "skills.treeLabel": "Skills tree",
-    "skills.readMore": "Read more →",
-    "skills.close": "Close",
-    "skills.backToSkills": "← Back to skills",
-    "skills.partOf": "Part of:",
-    "skills.related": "Related",
-
     "home.work.heading": "latest work",
     "home.work.cardTitle": "Selected project placeholder",
     "home.work.cardBody": "Placeholder card for featured client work and case studies.",
@@ -64,6 +60,8 @@ export const ui = {
     "home.work.priceNote": "One-time development fee, separate from monthly maintenance.",
     "work.heading": "selected projects",
     "work.viewCase": "View case study",
+    "work.visitSite": "Visit website",
+    "work.viewDetails": "View details",
     "work.pauseMedia": "Pause previews",
     "work.playMedia": "Play previews",
 
@@ -89,7 +87,14 @@ export const ui = {
     "projects.title": "Projects | Gab Vaz",
     "projects.heading": "projects",
     "projects.lead":
-      "Placeholder overview of recent websites, custom WordPress builds, and web applications.",
+      "Selected client websites, custom WordPress implementations, and plugins.",
+    "projects.backToProjects": "← Back to projects",
+    "projects.detail.role": "Role",
+    "projects.detail.overview": "Overview",
+    "projects.detail.highlights": "What was built",
+    "projects.detail.stack": "Stack & tools",
+    "projects.detail.otherProjects": "Other projects",
+    "projects.detail.cta": "Start a similar project",
     "projects.card1.title": "Project 01 — Placeholder",
     "projects.card1.body":
       "Short placeholder summary describing project goals, stack, and outcomes.",
@@ -113,12 +118,18 @@ export const ui = {
     "contact.notice": "Contact form or direct email/WhatsApp links can be added here.",
 
     "footer.label": "Footer navigation",
-    "footer.note": "Built with Astro.",
+    "footer.note": "hey thanks for reaching this far. let's connect",
+
+    "notFound.title": "Page not found | Gab Vaz",
+    "notFound.heading": "404 — page not found",
+    "notFound.body": "The URL you requested doesn't exist or may have moved.",
+    "notFound.backHome": "← Back to home",
   },
   "pt-br": {
-    "site.title": "Gab Vaz",
+    "site.name": "Gab Vaz",
+    "site.title": "Gab Vaz – Desenvolvedor e Designer Web",
     "site.description":
-      "Portfólio de desenvolvimento web — WordPress, frameworks JavaScript, Astro e automação com IA.",
+      "Gab Vaz é desenvolvedor e designer web e cria sites rápidos e responsivos que ranqueiam no Google e transformam visitantes em clientes. Veja meu trabalho.",
     "nav.label": "Navegação principal",
     "nav.home": "Início",
     "nav.about": "Sobre",
@@ -130,11 +141,12 @@ export const ui = {
 
     "hero.greeting": "oi, eu sou gab vaz",
     "hero.title": "eu construo sites",
-    "hero.subtitle": "bem-vindo ao meu portfólio",
+    "hero.titlePrefix": "eu",
+    "hero.titleSuffix": "sites",
+    "hero.subtitle": "sites rápidos e responsivos que ranqueiam e convertem",
     "hero.navLabel": "Seções da página",
-    "hero.link.skills": "explore minhas habilidades",
     "hero.link.services": "explore meus serviços",
-    "hero.link.work": "veja meus últimos trabalhos",
+    "hero.link.work": "explore meus projetos selecionados",
     "hero.link.interests": "ideias e interesses",
     "hero.link.testimonials": "o que dizem os clientes",
 
@@ -154,14 +166,6 @@ export const ui = {
     "testimonials.kicker": "o que dizem",
     "testimonials.regionLabel": "Depoimentos de clientes",
 
-    "skills.heading": "explore minhas habilidades",
-    "skills.treeLabel": "Árvore de habilidades",
-    "skills.readMore": "Saiba mais →",
-    "skills.close": "Fechar",
-    "skills.backToSkills": "← Voltar para habilidades",
-    "skills.partOf": "Parte de:",
-    "skills.related": "Relacionados",
-
     "home.work.heading": "últimos trabalhos",
     "home.work.cardTitle": "Projeto em destaque (placeholder)",
     "home.work.cardBody": "Cartão de exemplo para trabalhos recentes e estudos de caso.",
@@ -173,6 +177,8 @@ export const ui = {
 
     "work.heading": "projetos selecionados",
     "work.viewCase": "Ver estudo de caso",
+    "work.visitSite": "Visitar site",
+    "work.viewDetails": "Ver detalhes",
     "work.pauseMedia": "Pausar prévias",
     "work.playMedia": "Reproduzir prévias",
 
@@ -198,7 +204,14 @@ export const ui = {
     "projects.title": "Projetos | Gab Vaz",
     "projects.heading": "projetos",
     "projects.lead":
-      "Visão geral placeholder de sites recentes, projetos WordPress sob medida e aplicações web.",
+      "Sites selecionados para clientes, projetos WordPress sob medida e plugins.",
+    "projects.backToProjects": "← Voltar para projetos",
+    "projects.detail.role": "Atuação",
+    "projects.detail.overview": "Visão geral",
+    "projects.detail.highlights": "O que foi desenvolvido",
+    "projects.detail.stack": "Tecnologias",
+    "projects.detail.otherProjects": "Outros projetos",
+    "projects.detail.cta": "Iniciar um projeto parecido",
     "projects.card1.title": "Projeto 01 — Placeholder",
     "projects.card1.body":
       "Resumo placeholder descrevendo objetivos do projeto, stack e resultados.",
@@ -222,35 +235,46 @@ export const ui = {
     "contact.notice": "Formulário de contato ou links diretos de e-mail/WhatsApp podem entrar aqui.",
 
     "footer.label": "Navegação do rodapé",
-    "footer.note": "Construído com Astro.",
+    "footer.note": "obg por ler até o final... me add, fala cmg",
+
+    "notFound.title": "Página não encontrada | Gab Vaz",
+    "notFound.heading": "404 — página não encontrada",
+    "notFound.body": "A URL acessada não existe ou pode ter sido movida.",
+    "notFound.backHome": "← Voltar para o início",
   },
 } as const;
 
+export const heroTitleWords: Record<Lang, string[]> = {
+  en: ["build", "design", "develop", "maintain", "optimize"],
+  "pt-br": ["construo", "desenho", "desenvolvo", "dou suporte a", "otimizo"],
+};
+
 export type UiKey = keyof (typeof ui)["en"];
 
-/** Reads the language from the first URL segment: /pt-br/about -> "pt-br". */
+/** Reads the language from the first URL segment: /pt-br/sobre -> "pt-br". */
 export function getLangFromUrl(url: URL): Lang {
   const [, segment] = url.pathname.split("/");
-  return segment in ui ? (segment as Lang) : defaultLang;
+  const lower = segment?.toLowerCase();
+  return lower && lower in ui ? (lower as Lang) : defaultLang;
 }
 
 export function useTranslations(lang: Lang) {
   return (key: UiKey): string => ui[lang][key] ?? ui[defaultLang][key];
 }
 
-/** "/about" + "pt-br" -> "/pt-br/about". The default language has no prefix. */
+/** "/about" + "pt-br" -> "/pt-br/sobre". The default language has no prefix. */
 export function getLocalizedPath(path: string, lang: Lang): string {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  if (lang === defaultLang) return normalized;
-  return `/${lang}${normalized === "/" ? "/" : normalized}`;
+  const clean = normalized.replace(/^\/pt-br(?=\/|$)/i, "") || "/";
+  return translateRoutePath(clean, lang);
 }
 
-/** Same page, other language. Used by the language toggle. */
+/** Same page, other language (translating directory & item slugs). Used by the language toggle. */
 export function switchLangPath(url: URL, target: Lang): string {
   const current = getLangFromUrl(url);
   let path = url.pathname;
   if (current !== defaultLang) {
-    path = path.replace(new RegExp(`^/${current}`), "") || "/";
+    path = path.replace(new RegExp(`^/${current}(?=/|$)`, "i"), "") || "/";
   }
-  return getLocalizedPath(path, target);
+  return translateRoutePath(path, target);
 }
